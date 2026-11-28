@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {TIMING_ACTIVITIES,TIMING_RULE_VERSION,TIMING_VERSION,type TimingRequest} from '../src/engine/timingClient';
 import {
  LOCATION_TIMING_ACTIVITIES, LOCATION_TIMING_CITIES, LOCATION_TIMING_PATH, validLocationTimingDate,
- type LocationTimingResult,
+ type LocationTimingRequest, type LocationTimingResult,
 } from '../src/engine/locationTiming';
 export type TimingTransport=(method:string,path:string,body?:TimingRequest)=>Promise<{status:number;body:any}>;
 const paths=[LOCATION_TIMING_PATH,'/api/v1/timing/activities','/api/v1/timing/capability','/api/v1/timing/daily'];
@@ -21,29 +21,38 @@ export function validTimingRequest(b:any):b is TimingRequest {
  if(birth.utc_offset!==undefined&&(!Number.isFinite(birth.utc_offset)||birth.utc_offset< -12||birth.utc_offset>14))return false;
  return birth.certainty==='EXACT'?(birth.uncertainty_minutes===undefined||birth.uncertainty_minutes===0):(Number.isInteger(birth.uncertainty_minutes)&&birth.uncertainty_minutes>=1&&birth.uncertainty_minutes<=1440);
 }
+export function admitLocationTimingRequest(req: Pick<Parameters<RequestHandler>[0], 'method'|'query'|'body'>):
+ {request: LocationTimingRequest; timezone: string} | {status: number; code: string} {
+ if(Object.keys(req.query).length)return {status:422,code:'URL_PARAMETERS_NOT_ALLOWED'};
+ if(req.method!=='POST')return {status:405,code:'METHOD_NOT_ALLOWED'};
+ const body=req.body;
+ if(Buffer.byteLength(JSON.stringify(body??null))>16384)return {status:413,code:'REQUEST_TOO_LARGE'};
+ if(!keys(body,['schema_version','city','date','activity'])||body.schema_version!==1||
+    !validLocationTimingDate(body.date)||!LOCATION_TIMING_ACTIVITIES.some(option=>option.id===body.activity)){
+   return {status:422,code:'INVALID_LOCATION_TIMING_REQUEST'};
+ }
+ const location=LOCATION_TIMING_CITIES.find(option=>option.city===body.city);
+ if(!location)return {status:422,code:'UNSUPPORTED_LOCATION'};
+ return {request:{schema_version:1,city:location.city,date:body.date,activity:body.activity},timezone:location.timezone};
+}
+
 export function createTimingGateway(transport?:TimingTransport):RequestHandler{return async(req,res)=>{
  res.set('Cache-Control','no-store');
  const fail=(status:number,code:string)=>res.status(status).json({...unavailable,code});
  const path=req.originalUrl.split('?')[0];
+ if(path===LOCATION_TIMING_PATH){
+  const admission=admitLocationTimingRequest(req);
+  if('code' in admission)return void fail(admission.status,admission.code);
+  const result:LocationTimingResult={...admission.request,timezone:admission.timezone,mode:'LOCATION_ONLY',
+   status:'UNAVAILABLE',code:'LOCATION_RULES_UNAVAILABLE',windows:[]};
+  return void res.status(503).json(result);
+ }
  if(Object.keys(req.query).length)return void fail(422,'URL_PARAMETERS_NOT_ALLOWED');
  if(!paths.includes(path))return void fail(404,'NOT_FOUND');
  if(path.endsWith('/activities')){if(req.method!=='GET')return void fail(405,'METHOD_NOT_ALLOWED');return void res.json({schema_version:1,rule_version:TIMING_RULE_VERSION,activities:TIMING_ACTIVITIES.map(a=>({...a,rule_version:TIMING_RULE_VERSION,status:'UNAVAILABLE',sources:[{reference:'OWNER_RULE_SOURCE_REQUIRED',locator:'Exact edition/passage and applicability not supplied',review_status:'UNAPPROVED'}],limitation:a.id==='finance'?'Traditional timing context only; no guaranteed profit, investment advantage or scientifically established predictive accuracy.':'Activity rules require source and owner review.'}))});}
  if(path.endsWith('/capability')){if(req.method!=='GET')return void fail(405,'METHOD_NOT_ALLOWED');return void res.json({schema_version:1,status:'UNAVAILABLE',calculation_version:TIMING_VERSION,rule_version:TIMING_RULE_VERSION,accuracy_status:'NOT_VERIFIED',release_authorized:false,missing_dependencies:['CORE_P0_01_NATIVE_REFERENCE_ACCEPTANCE','VERIFIED_PANCHANG_AND_SOLAR_EVENTS','OWNER_APPROVED_ACTIVITY_RULES','PERSONAL_TIMING_RELEASE_AUTHORIZATION']});}
  if(req.method!=='POST')return void fail(405,'METHOD_NOT_ALLOWED');
  if(Buffer.byteLength(JSON.stringify(req.body??null))>16384)return void fail(413,'REQUEST_TOO_LARGE');
- if(path===LOCATION_TIMING_PATH){
-  const body=req.body;
-  if(!keys(body,['schema_version','city','date','activity'])||body.schema_version!==1||
-    !validLocationTimingDate(body.date)||!LOCATION_TIMING_ACTIVITIES.some(option=>option.id===body.activity)){
-   return void fail(422,'INVALID_LOCATION_TIMING_REQUEST');
-  }
-  const location=LOCATION_TIMING_CITIES.find(option=>option.city===body.city);
-  if(!location)return void fail(422,'UNSUPPORTED_LOCATION');
-  const result:LocationTimingResult={schema_version:1,mode:'LOCATION_ONLY',status:'UNAVAILABLE',
-   code:'LOCATION_RULES_UNAVAILABLE',city:location.city,date:body.date,timezone:location.timezone,
-   activity:body.activity,windows:[]};
-  return void res.status(503).json(result);
- }
  if(!validTimingRequest(req.body))return void fail(422,'INVALID_TIMING_REQUEST');
  const provenance={calculation_version:TIMING_VERSION,rule_version:TIMING_RULE_VERSION,ephemeris_mode:'UNAVAILABLE',requested_ephemeris_mode:req.body.ephemeris_mode,source:'NATIVE_SWISS_CONTRACT_UNAVAILABLE',calculated_at:new Date().toISOString(),accuracy_status:'NOT_VERIFIED',release_authorized:false};
  if(!transport)return void res.status(503).json({...unavailable,...(req.body.birth.certainty!=='EXACT'?{status:'INSUFFICIENT_EVIDENCE',code:'BIRTH_TIME_EVIDENCE_INSUFFICIENT'}:{}),activity:req.body.activity,provenance});
