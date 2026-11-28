@@ -2,13 +2,24 @@ import React, { useEffect, useRef, useState } from 'react';
 import {LocationCalendar} from './LocationCalendar';
 import {
   checkLocationTiming, suggestLocationActivity, suggestLocationTimingDetails, validLocationTimingDate, LOCATION_TIMING_ACTIVITIES, LOCATION_TIMING_CITIES,
-  type LocationActivity, type LocationTimingResult,
+  type LocationActivity, type LocationTimingRequest,
 } from '../engine/locationTiming';
 
 const prompts = ['What activity are you planning?', 'Which city will it be in?', 'What is the local date?', 'Review your activity, city and local date.'];
 const control = 'w-full min-w-0 rounded border border-rose-700 bg-[#19060b] p-2 text-white';
 
 export function LocationTiming() {
+  return <LocationTimingForm submitTiming={checkLocationTiming} renderResult={result => <>
+    <p>{result.city} · {result.date} · {result.timezone}</p>
+    <p>{LOCATION_TIMING_ACTIVITIES.find(option => option.id === result.activity)?.label}</p>
+    <p>Timing is unavailable for this selection. Reviewed rules and verified calendar inputs are still required.</p>
+  </>}/>;
+}
+
+export function LocationTimingForm<Result>({submitTiming, renderResult}: {
+  submitTiming: (request: LocationTimingRequest, signal: AbortSignal) => Promise<Result>;
+  renderResult: (result: Result) => React.ReactNode;
+}) {
   const [guided, setGuided] = useState(false);
   const [step, setStep] = useState(0);
   const [city, setCity] = useState('');
@@ -23,7 +34,7 @@ export function LocationTiming() {
     option => option.id === suggestLocationActivity(activityText),
   );
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<LocationTimingResult | null>(null);
+  const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState(false);
   const intentControl = useRef<HTMLInputElement>(null);
   const cityControl = useRef<HTMLSelectElement>(null);
@@ -58,7 +69,7 @@ export function LocationTiming() {
     setError(false);
     const timeout = setTimeout(() => controller.abort(), 8000);
     try {
-      const value = await checkLocationTiming(request, controller.signal);
+      const value = await submitTiming(request, controller.signal);
       if (!controller.signal.aborted) setResult(value);
     } catch {
       setError(true);
@@ -161,9 +172,7 @@ export function LocationTiming() {
     {error && <p role="alert">Could not check timing availability. Try again.</p>}
     {result && <div className="space-y-2 rounded-lg border border-amber-600 p-4">
       <div role="status" className="space-y-2">
-        <p>{result.city} · {result.date} · {result.timezone}</p>
-        <p>{LOCATION_TIMING_ACTIVITIES.find(option => option.id === result.activity)?.label}</p>
-        <p>Timing is unavailable for this selection. Reviewed rules and verified calendar inputs are still required.</p>
+        {renderResult(result)}
       </div>
       <button type="button" className="rounded border border-rose-700 px-3 py-2"
         onClick={() => {dateControl.current?.focus(); clearResult();}}>Choose another date</button>
