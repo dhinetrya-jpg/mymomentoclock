@@ -28,28 +28,28 @@
 
 Cross-checked against published **Drik Panchang** and **PAC Rashtriya Panchang** 2026 tables for New Delhi:
 
-| # | Date (`2026`) | Astronomical / Parva Milestone | Masa (`Amanta` / `Purnimanta`) | Udaya Tithi & Paksha | Key Rule / Transition Check | Status |
+| # | Date (`2026`) | Astronomical / Parva Milestone | Masa (`Amanta` / `Purnimanta`) | Udaya Tithi & Paksha (at Delhi Sunrise) | Engine Festival ID & Transition Check | Verification |
 |---|---|---|---|---|---|---|
-| 01 | `2026-01-14` | Makar Sankranti (Uttarayana) | Pausha / Magha | Krishna Ekadashi | Sidereal Sun ingress $270^\circ$ Capricorn; Sunrise `07:15 IST` | Verified (`±1m`) |
-| 02 | `2026-01-15` | Winter Equation-of-Time Minimum | Pausha / Magha | Krishna Dwadashi | Sunrise `07:15 IST`, Sunset `17:46 IST` vs PAC Delhi | Verified (`±1m`) |
-| 03 | `2026-02-15` | Maha Shivaratri | Magha / Phalguna | Krishna Trayodashi → Chaturdashi (`17:04 IST`) | Nishita Kaal falls in Krishna Chaturdashi; `maha-shivaratri` matched | Verified (`CI`) |
-| 04 | `2026-03-03` | Phalguna Purnima (Holika / Eclipse) | Phalguna / Phalguna | Shukla Purnima | Full Moon $180^\circ$ elongation root-solved within `< 60s` of JPL DE421 | Verified (`CI`) |
-| 05 | `2026-03-19` | Chaitra Amavasya (Pre-Ugadi) | Phalguna / Chaitra | Krishna Amavasya | New Moon $0^\circ$ transition `06:53 IST` (`01:23:28Z` Skyfield) | Verified (`CI`) |
-| 06 | `2026-03-20` | Vernal Equinox / Ugadi / Gudi Padwa | Chaitra / Chaitra | Shukla Pratipada | Tropical Sun $0^\circ$ (`20:16 IST`); Sunrise `06:25 IST` | Verified (`±1m`) |
-| 07 | `2026-03-26` | Sri Rama Navami | Chaitra / Chaitra | Shukla Ashtami → Navami | Madhyahna Navami observance window | Verified |
-| 08 | `2026-04-14` | Mesha Sankranti / Puthandu / Baisakhi | Chaitra / Vaishakha | Krishna Ekadashi | Sidereal Sun crosses $0^\circ$ Aries (True Lahiri) | Verified (`CI`) |
-| 09 | `2026-04-19` | Akshaya Tritiya | Vaishakha / Vaishakha | Shukla Dwitiya → Tritiya (`10:49 IST`) | Tritiya spans `10:49 IST` Apr 19 to `07:27 IST` Apr 20 | Verified (`CI`) |
-| 10 | `2026-05-18` | Adhika Jyeshtha Shukla Pratipada | **Adhika Jyeshtha** | Shukla Pratipada / Dwitiya | Zero solar Sankranti inside May 17 – Jun 15 synodic month (`isAdhikaMasa: true`) | Verified (`CI`) |
-| 11 | `2026-05-31` | Adhika Jyeshtha Purnima | **Adhika Jyeshtha** | Shukla Purnima | Purushottama Masa Purnima; festival suppressor blocks Nija-only Parvas | Verified (`CI`) |
-| 12 | `2026-06-21` | Summer Solstice (Longest Day) | Nija Jyeshtha | Shukla Saptami | Sunrise `05:24 IST`, Sunset `19:22 IST` (`13h 58m` daylight) | Verified (`CI`) |
-| 13 | `2026-07-29` | Guru Purnima (Wednesday) | Ashadha / Ashadha | Shukla Purnima (ends `20:05 IST`) | Purnima end matches Drik `20:05 IST`; Wednesday cancels Abhijit (`isValidOnThisDay: false`) | Verified (`CI`) |
-| 14 | `2026-08-28` | Raksha Bandhan (Shravana Purnima) | Shravana / Shravana | Shukla Purnima | Vishti (Bhadra) ends prior to sunrise; clean morning span | Verified |
-| 15 | `2026-09-04` | Sri Krishna Janmashtami | Shravana / Bhadrapada | Krishna Ashtami | Amanta (`Shravana`) vs Purnimanta (`Bhadrapada`) split verified | Verified |
-| 16 | `2026-09-14` | Ganesh Chaturthi | Bhadrapada / Bhadrapada | Shukla Chaturthi | Madhyahna Shukla Chaturthi | Verified |
-| 17 | `2026-09-23` | Autumnal Equinox (Pitru Paksha) | Bhadrapada / Ashwin | Shukla Dwadashi | Sunrise `06:10 IST`, Sunset `18:17 IST` | Verified (`CI`) |
-| 18 | `2026-10-20` | Vijaya Dashami (Dussehra) | Ashwin / Ashwin | Shukla Navami → Dashami (`12:50 IST`) | Dashami enters `12:50 IST` before Aparahna / Vijaya Muhurta | Verified (`CI`) |
-| 19 | `2026-11-06` | Dhanteras (Dhantrayodashi) | Ashwin / Kartika | Krishna Dwadashi → Trayodashi | Trayodashi prevails during Pradosh Kaal (`dhanteras-pradosh`) | Verified (`CI`) |
-| 20 | `2026-11-08` | **Diwali · Mahalakshmi Puja** | Ashwin / Kartika | Krishna Chaturdashi → Amavasya (`11:27 IST`) | Amavasya `11:27 IST` Nov 8 → `12:31 IST` Nov 9 covers Pradosh (`17:31–19:55 IST`); `diwali-lakshmi-puja` matched | Verified (`CI`) |
+| 01 | `2026-01-14` | Makar Sankranti (Uttarayana) | Pausha / Magha | Krishna Ekadashi | Sidereal Sun ingress $270^\circ$ Capricorn; Sunrise `07:15 IST` | Manual / Solar |
+| 02 | `2026-01-15` | Winter Equation-of-Time Minimum | Pausha / Magha | Krishna Dwadashi | Sunrise `07:15 IST`, Sunset `17:46 IST` vs PAC Delhi | CI (`strict_inputs`) |
+| 03 | `2026-02-15` | **Maha Shivaratri** | Magha / Phalguna | Krishna Trayodashi → Chaturdashi (`17:04 IST`) | `maha-shivaratri` (Nishita Chaturdashi) | CI (`strict_inputs`) |
+| 04 | `2026-03-03` | Phalguna Purnima | Phalguna / Phalguna | Shukla Purnima | Full Moon $180^\circ$ elongation (`< 60s` vs JPL DE421) | CI (`muhurta_500_corpus`) |
+| 05 | `2026-03-19` | **Ugadi · Gudi Padwa · Chaitra Navaratri** | Phalguna / Chaitra | Krishna Amavasya (ends `06:53 IST`); **Kshaya Shukla Pratipada** (`06:53 IST` Mar 19 → `04:52 IST` Mar 20) | `ugadi-gudi-padwa` (Purva-viddha Kshaya Pratipada rule; `tithiAnomaly === 'KSHAYA'`) | CI (`strict_inputs`) |
+| 06 | `2026-03-20` | Vernal Equinox (Post-Ugadi) | Chaitra / Chaitra | **Shukla Dwitiya** (Pratipada ended `04:52 IST` pre-sunrise) | Tropical Sun $0^\circ$ (`20:16 IST`); asserts `ugadi-gudi-padwa` does **not** fire | CI (`strict_inputs`) |
+| 07 | `2026-03-26` | **Sri Rama Navami** | Chaitra / Chaitra | Shukla Ashtami → Navami (`11:48 IST`) | `rama-navami` (Madhyahna-Vyapini Chaitra Shukla Navami) | CI (`strict_inputs`) |
+| 08 | `2026-04-14` | Mesha Sankranti / Puthandu / Baisakhi | Chaitra / Vaishakha | Krishna Ekadashi | Sidereal Sun crosses $0^\circ$ Aries (`independent_planetary_accuracy`) | CI (`independent_planetary`) |
+| 09 | `2026-04-19` | **Akshaya Tritiya** | Vaishakha / Vaishakha | Shukla Dwitiya → Tritiya (`10:49 IST` Apr 19 → `07:27 IST` Apr 20) | `akshaya-tritiya` (Purvahna/Madhyahna-Vyapini; `2026-04-20` explicitly excluded in CI) | CI (`strict_inputs`) |
+| 10 | `2026-05-25` | Adhika Jyeshtha Shukla Navami | **Adhika Jyeshtha** | Shukla Navami | Zero solar Sankranti in May 17 – Jun 15 synodic month (`isAdhikaMasa: true`) | CI (`muhurta_500_corpus`) |
+| 11 | `2026-05-31` | Adhika Jyeshtha Purnima | **Adhika Jyeshtha** | Shukla Purnima | Purushottama Masa Purnima; Nija-only festival matcher suppressed | CI (`strict_inputs`) |
+| 12 | `2026-06-21` | Summer Solstice (Longest Day) | Nija Jyeshtha | Shukla Saptami | Sunrise `05:24 IST`, Sunset `19:22 IST` (`13h 58m` daylight) | CI (`strict_inputs`) |
+| 13 | `2026-07-29` | **Guru Purnima** (Wednesday) | Ashadha / Ashadha | Shukla Purnima (ends `20:05 IST`) | `guru-purnima` + Wednesday Abhijit cancellation (`isValidOnThisDay: false`) | CI (`strict_inputs`) |
+| 14 | `2026-08-28` | **Raksha Bandhan** | Shravana / Shravana | Shukla Purnima (ends `09:48 IST`, `> 3` Muhurtas post-sunrise) | `raksha-bandhan` (Shravana Shukla Purnima) | CI (`strict_inputs`) |
+| 15 | `2026-09-04` | **Sri Krishna Janmashtami** | Shravana / Bhadrapada | Krishna Ashtami (`02:25 IST` Sep 4 → `00:13 IST` Sep 5) | `krishna-janmashtami` (Ashtami touches Nishita Muhurta; Amanta/Purnimanta split) | CI (`strict_inputs`) |
+| 16 | `2026-09-14` | **Ganesh Chaturthi** | Bhadrapada / Bhadrapada | Shukla Tritiya → Chaturthi (`07:06 IST`) | `ganesh-chaturthi` (Madhyahna-Vyapini Bhadrapada Shukla Chaturthi) | CI (`strict_inputs`) |
+| 17 | `2026-09-23` | Autumnal Equinox | Bhadrapada / Ashwin | Shukla Dwadashi | Sunrise `06:10 IST`, Sunset `18:17 IST` | CI (`strict_inputs`) |
+| 18 | `2026-10-20` | **Vijaya Dashami (Dussehra)** | Ashwin / Ashwin | Shukla Navami → Dashami (`12:50 IST` Oct 20 → `14:11 IST` Oct 21) | `vijaya-dashami` (Aparahna / Vijaya-Muhurta-Vyapini; `2026-10-21` explicitly excluded in CI) | CI (`strict_inputs`) |
+| 19 | `2026-11-06` | **Dhanteras (Dhantrayodashi)** | Ashwin / Kartika | Krishna Dwadashi → Trayodashi | `dhanteras-pradosh` (Trayodashi during Pradosh Kaal) | CI (`strict_inputs`) |
+| 20 | `2026-11-08` | **Diwali · Mahalakshmi Puja** | Ashwin / Kartika | Krishna Chaturdashi → Amavasya (`11:27 IST`) | `diwali-lakshmi-puja` (Pradosh-Vyapini Kartika/Ashwin Amavasya) | CI (`strict_inputs`) |
 
 ---
 

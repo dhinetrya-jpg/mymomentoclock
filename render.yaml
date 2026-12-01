@@ -5,7 +5,8 @@ services:
     name: mymomentoclock-web
     runtime: docker
     dockerfilePath: ./Dockerfile.web
-    plan: starter
+    # Render 'free' plan costs $0/mo (spins down on idle); switch to 'starter' ($7/mo) for 24/7 zero-cold-start uptime.
+    plan: free
     healthCheckPath: /health
     autoDeploy: true
     envVars:

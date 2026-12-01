@@ -19,12 +19,10 @@ if env_file.exists():
     for raw_line in env_file.read_text(encoding="utf-8-sig").splitlines():
         line = raw_line.strip()
         if line.startswith("OPENROUTER_API_KEY="):
-            parts = line.split("=", 1)[1]
-            if len(parts) == 2:
-                key_val = parts[1].strip().strip('"').strip("'")
-                if key_val:
-                    os.environ["OPENROUTER_API_KEY"] = key_val
-                    break
+            key_val = line.split("=", 1)[1].strip().strip('"').strip("'")
+            if key_val:
+                os.environ["OPENROUTER_API_KEY"] = key_val
+                break
 
 if not os.environ.get("OPENROUTER_API_KEY"):
     raise RuntimeError(

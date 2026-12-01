@@ -1362,22 +1362,99 @@ export class HighPrecisionAstroEngine {
       }
     }
 
-    // 10. Explicit Versioned Festival Rule Evaluator (e.g. Pradosh-Vyapini Kartika Amavasya for Diwali)
+    // 10. Explicit Versioned Festival Rule Evaluator (Dharmasindhu Kaala-Vyapti: Udaya, Madhyahna, Aparahna/Vijaya, Pradosh, Nishita)
     const matchedFestivals: FestivalObservance[] = [];
-    if (!isAdhikaMasa) {
+    if (!isAdhikaMasa && !isPolar) {
+      const madhyahnaMidMs = tRiseMs + 0.5 * dayLengthMs;
+      const tithiAtMadhyahna = Math.min(30, Math.floor(elongationAtMs(madhyahnaMidMs) / 12.0) + 1);
+      const vijayaMidMs = tRiseMs + 10.5 * mSpanMs;
+      const tithiAtVijaya = Math.min(30, Math.floor(elongationAtMs(vijayaMidMs) / 12.0) + 1);
       const pradoshMidMs = tSetMs + 72 * 60000;
       const tithiAtPradosh = Math.min(30, Math.floor(elongationAtMs(pradoshMidMs) / 12.0) + 1);
       const nishitaMidMs = tSetMs + nightLengthMs / 2.0;
+      const nishitaStartMs = nishitaMidMs - 24 * 60000;
       const tithiAtNishita = Math.min(30, Math.floor(elongationAtMs(nishitaMidMs) / 12.0) + 1);
+      const tithiAtNishitaStart = Math.min(30, Math.floor(elongationAtMs(nishitaStartMs) / 12.0) + 1);
 
-      if (amantaIndex === 6 && tithiAtPradosh === 30) {
+      // 1. Ugadi / Gudi Padwa / Chaitra Shukla Pratipada (Udaya Pratipada, or Purva-viddha on Phalguna Amavasya when Shukla Pratipada is Kshaya)
+      if (
+        (amantaIndex === 0 && tithiIdx === 1) ||
+        (amantaIndex === 11 && tithiIdx === 30 && tithiAnomaly === 'KSHAYA' && tithiAtMadhyahna === 1)
+      ) {
         matchedFestivals.push({
-          id: 'diwali-lakshmi-puja',
-          name: 'Diwali · Mahalakshmi Puja',
-          ruleSummary: 'Kartika (Purnimanta) / Ashwin (Amanta) Amavasya prevailing during Pradosh Kaal',
-          observanceWindow12Hr: `${pradoshKaal.start12Hr} – ${pradoshKaal.end12Hr}`
+          id: 'ugadi-gudi-padwa',
+          name: 'Ugadi · Gudi Padwa · Chaitra Navaratri',
+          ruleSummary: 'Chaitra Shukla Pratipada at Udaya (or Purva-viddha when Shukla Pratipada is Kshaya)',
+          observanceWindow12Hr: `${this.format24To12Hr(formatLocal(tRiseMs))} – ${this.format24To12Hr(formatLocal(tRiseMs + 3 * mSpanMs))}`
         });
       }
+      // 2. Sri Rama Navami (Chaitra Shukla Navami prevailing during Madhyahna Kaal)
+      if (amantaIndex === 0 && tithiAtMadhyahna === 9) {
+        matchedFestivals.push({
+          id: 'rama-navami',
+          name: 'Sri Rama Navami',
+          ruleSummary: 'Chaitra Shukla Navami prevailing during Madhyahna Kaal',
+          observanceWindow12Hr: `${this.format24To12Hr(formatLocal(tRiseMs + 0.4 * dayLengthMs))} – ${this.format24To12Hr(formatLocal(tRiseMs + 0.6 * dayLengthMs))}`
+        });
+      }
+      // 3. Akshaya Tritiya (Vaishakha Shukla Tritiya prevailing during Purvahna / Madhyahna)
+      if (amantaIndex === 1 && tithiAtMadhyahna === 3) {
+        const tritiyaSpan = dayTithiSpans.find((s) => s.index === 3);
+        const obsStart = tritiyaSpan ? Math.max(tRiseMs, tritiyaSpan.startMs) : tRiseMs;
+        const obsEnd = tritiyaSpan ? Math.min(tSetMs, tritiyaSpan.endMs) : Math.min(tSetMs, tithiEndMs);
+        matchedFestivals.push({
+          id: 'akshaya-tritiya',
+          name: 'Akshaya Tritiya',
+          ruleSummary: 'Vaishakha Shukla Tritiya prevailing during Purvahna / Madhyahna',
+          observanceWindow12Hr: `${this.format24To12Hr(formatLocal(obsStart))} – ${this.format24To12Hr(formatLocal(obsEnd))}`
+        });
+      }
+      // 4. Guru Purnima (Ashadha Shukla Purnima covering >= 3 Muhurtas post-sunrise)
+      if (amantaIndex === 3 && tithiIdx === 15 && tithiEndMs >= tRiseMs + 3 * mSpanMs) {
+        matchedFestivals.push({
+          id: 'guru-purnima',
+          name: 'Guru Purnima (Vyasa Purnima)',
+          ruleSummary: 'Ashadha Shukla Purnima prevailing >= 3 Muhurtas after local sunrise',
+          observanceWindow12Hr: `${this.format24To12Hr(formatLocal(tRiseMs))} – ${formatLocalWithDay(Math.min(tSetMs, tithiEndMs))}`
+        });
+      }
+      // 5. Raksha Bandhan (Shravana Shukla Purnima covering >= 3 Muhurtas post-sunrise)
+      if (amantaIndex === 4 && tithiIdx === 15 && tithiEndMs >= tRiseMs + 3 * mSpanMs) {
+        matchedFestivals.push({
+          id: 'raksha-bandhan',
+          name: 'Raksha Bandhan',
+          ruleSummary: 'Shravana Shukla Purnima prevailing >= 3 Muhurtas after local sunrise (outside Vishti)',
+          observanceWindow12Hr: `${this.format24To12Hr(formatLocal(tRiseMs))} – ${formatLocalWithDay(Math.min(tSetMs, tithiEndMs))}`
+        });
+      }
+      // 6. Sri Krishna Janmashtami (Shravana Amanta / Bhadrapada Purnimanta Krishna Ashtami touching Nishita Muhurta)
+      if (amantaIndex === 4 && (tithiAtNishita === 23 || tithiAtNishitaStart === 23)) {
+        matchedFestivals.push({
+          id: 'krishna-janmashtami',
+          name: 'Sri Krishna Janmashtami',
+          ruleSummary: 'Shravana (Amanta) / Bhadrapada (Purnimanta) Krishna Ashtami during Nishita Kaal',
+          observanceWindow12Hr: `${this.format24To12Hr(formatLocal(nishitaMidMs - 24 * 60000))} – ${this.format24To12Hr(formatLocal(nishitaMidMs + 24 * 60000))}`
+        });
+      }
+      // 7. Ganesh Chaturthi (Bhadrapada Shukla Chaturthi prevailing during Madhyahna Kaal)
+      if (amantaIndex === 5 && tithiAtMadhyahna === 4) {
+        matchedFestivals.push({
+          id: 'ganesh-chaturthi',
+          name: 'Ganesh Chaturthi',
+          ruleSummary: 'Bhadrapada Shukla Chaturthi prevailing during Madhyahna Kaal',
+          observanceWindow12Hr: `${this.format24To12Hr(formatLocal(tRiseMs + 0.4 * dayLengthMs))} – ${this.format24To12Hr(formatLocal(tRiseMs + 0.6 * dayLengthMs))}`
+        });
+      }
+      // 8. Vijaya Dashami / Dussehra (Ashwin Shukla Dashami prevailing during Aparahna / Vijaya Muhurta)
+      if (amantaIndex === 6 && tithiAtVijaya === 10) {
+        matchedFestivals.push({
+          id: 'vijaya-dashami',
+          name: 'Vijaya Dashami (Dussehra)',
+          ruleSummary: 'Ashwin Shukla Dashami prevailing during Aparahna / Vijaya Muhurta',
+          observanceWindow12Hr: `${vijaya.start12Hr} – ${vijaya.end12Hr}`
+        });
+      }
+      // 9. Dhanteras (Krishna Trayodashi prevailing during Pradosh Kaal prior to Diwali)
       if (amantaIndex === 6 && tithiAtPradosh === 28) {
         matchedFestivals.push({
           id: 'dhanteras-pradosh',
@@ -1386,22 +1463,16 @@ export class HighPrecisionAstroEngine {
           observanceWindow12Hr: `${pradoshKaal.start12Hr} – ${pradoshKaal.end12Hr}`
         });
       }
-      if (amantaIndex === 1 && tithiIdx === 3) {
+      // 10. Diwali · Mahalakshmi Puja (Kartika Purnimanta / Ashwin Amanta Amavasya during Pradosh Kaal)
+      if (amantaIndex === 6 && tithiAtPradosh === 30) {
         matchedFestivals.push({
-          id: 'akshaya-tritiya',
-          name: 'Akshaya Tritiya',
-          ruleSummary: 'Vaishakha Shukla Tritiya at Udaya / Purvahna',
-          observanceWindow12Hr: `${this.format24To12Hr(formatLocal(tRiseMs))} – ${formatLocalWithDay(Math.min(tSetMs, tithiEndMs))}`
+          id: 'diwali-lakshmi-puja',
+          name: 'Diwali · Mahalakshmi Puja',
+          ruleSummary: 'Kartika (Purnimanta) / Ashwin (Amanta) Amavasya prevailing during Pradosh Kaal',
+          observanceWindow12Hr: `${pradoshKaal.start12Hr} – ${pradoshKaal.end12Hr}`
         });
       }
-      if (amantaIndex === 6 && tithiIdx === 10) {
-        matchedFestivals.push({
-          id: 'vijaya-dashami',
-          name: 'Vijaya Dashami (Dussehra)',
-          ruleSummary: 'Ashwin Shukla Dashami (Aparahna / Vijaya Muhurta)',
-          observanceWindow12Hr: `${vijaya.start12Hr} – ${vijaya.end12Hr}`
-        });
-      }
+      // 11. Maha Shivaratri (Magha Amanta / Phalguna Purnimanta Krishna Chaturdashi during Nishita Kaal)
       if (amantaIndex === 10 && tithiAtNishita === 29) {
         matchedFestivals.push({
           id: 'maha-shivaratri',

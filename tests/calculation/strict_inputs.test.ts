@@ -608,7 +608,12 @@ test('Frozen external Skyfield DE421, PAC/USNO Almanac & 2026 Drik Panchang refe
       assert.equal(purnimanta.lunarMasa.purnimantaName, row.expected_purnimanta_masa, `[${row.id}] Purnimanta Masa mismatch`);
     }
     assert.equal(amanta.panchanga.tithi.paksha, row.expected_udaya_paksha, `[${row.id}] Paksha mismatch`);
-    assert.equal(amanta.panchanga.tithi.name, row.expected_udaya_tithi, `[${row.id}] Udaya Tithi mismatch`);
+    if (row.expected_udaya_tithi) {
+      assert.equal(amanta.panchanga.tithi.name, row.expected_udaya_tithi, `[${row.id}] Udaya Tithi mismatch`);
+    }
+    if (row.expected_tithi_anomaly) {
+      assert.equal(amanta.panchanga.tithi.tithiAnomaly, row.expected_tithi_anomaly, `[${row.id}] Tithi anomaly mismatch`);
+    }
 
     if (row.tithi_end_local_24) {
       const endDiff = Math.abs(hhmmToMins(amanta.panchanga.tithi.endLocal) - hhmmToMins(row.tithi_end_local_24));
@@ -623,7 +628,13 @@ test('Frozen external Skyfield DE421, PAC/USNO Almanac & 2026 Drik Panchang refe
     if (row.festival_id) {
       assert.ok(
         amanta.festivalObservances.matched.some((f) => f.id === row.festival_id),
-        `[${row.id}] Expected festival ${row.festival_id}`
+        `[${row.id}] Expected festival ${row.festival_id} on ${row.date}, got ${JSON.stringify(amanta.festivalObservances.matched)}`
+      );
+    }
+    if (row.forbidden_festival_id) {
+      assert.ok(
+        !amanta.festivalObservances.matched.some((f) => f.id === row.forbidden_festival_id),
+        `[${row.id}] Festival ${row.forbidden_festival_id} must NOT fire on ${row.date}`
       );
     }
   }

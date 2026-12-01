@@ -138,13 +138,57 @@
       "tithi_end_tolerance_minutes": 3
     },
     {
+      "id": "DRIK_2026_UGADI_KSHAYA_PRATIPADA",
+      "date": "2026-03-19",
+      "festival_id": "ugadi-gudi-padwa",
+      "expected_amanta_masa": "Phalguna",
+      "expected_purnimanta_masa": "Chaitra",
+      "expected_udaya_paksha": "Krishna",
+      "expected_udaya_tithi": "Amavasya",
+      "expected_tithi_anomaly": "KSHAYA",
+      "tithi_end_local_24": "06:53",
+      "tithi_end_tolerance_minutes": 3
+    },
+    {
+      "id": "DRIK_2026_POST_UGADI_DWITIYA",
+      "date": "2026-03-20",
+      "forbidden_festival_id": "ugadi-gudi-padwa",
+      "expected_amanta_masa": "Chaitra",
+      "expected_purnimanta_masa": "Chaitra",
+      "expected_udaya_paksha": "Shukla",
+      "expected_udaya_tithi": "Dwitiya"
+    },
+    {
+      "id": "DRIK_2026_RAMA_NAVAMI",
+      "date": "2026-03-26",
+      "festival_id": "rama-navami",
+      "expected_amanta_masa": "Chaitra",
+      "expected_purnimanta_masa": "Chaitra",
+      "expected_udaya_paksha": "Shukla",
+      "expected_udaya_tithi": "Ashtami",
+      "tithi_end_local_24": "11:48",
+      "tithi_end_tolerance_minutes": 3
+    },
+    {
       "id": "DRIK_2026_AKSHAYA_TRITIYA",
       "date": "2026-04-19",
+      "festival_id": "akshaya-tritiya",
       "expected_amanta_masa": "Vaishakha",
       "expected_purnimanta_masa": "Vaishakha",
       "expected_udaya_paksha": "Shukla",
       "expected_udaya_tithi": "Dwitiya",
       "tithi_end_local_24": "10:49",
+      "tithi_end_tolerance_minutes": 3
+    },
+    {
+      "id": "DRIK_2026_AKSHAYA_TRITIYA_NEXT_DAY_EXCLUDED",
+      "date": "2026-04-20",
+      "forbidden_festival_id": "akshaya-tritiya",
+      "expected_amanta_masa": "Vaishakha",
+      "expected_purnimanta_masa": "Vaishakha",
+      "expected_udaya_paksha": "Shukla",
+      "expected_udaya_tithi": "Tritiya",
+      "tithi_end_local_24": "07:27",
       "tithi_end_tolerance_minutes": 3
     },
     {
@@ -158,6 +202,7 @@
     {
       "id": "DRIK_2026_GURU_PURNIMA_WEDNESDAY",
       "date": "2026-07-29",
+      "festival_id": "guru-purnima",
       "expected_amanta_masa": "Ashadha",
       "expected_purnimanta_masa": "Ashadha",
       "expected_udaya_paksha": "Shukla",
@@ -167,14 +212,65 @@
       "expected_abhijit_valid": false
     },
     {
+      "id": "DRIK_2026_RAKSHA_BANDHAN",
+      "date": "2026-08-28",
+      "festival_id": "raksha-bandhan",
+      "expected_amanta_masa": "Shravana",
+      "expected_purnimanta_masa": "Shravana",
+      "expected_udaya_paksha": "Shukla",
+      "expected_udaya_tithi": "Purnima",
+      "tithi_end_local_24": "09:48",
+      "tithi_end_tolerance_minutes": 3
+    },
+    {
+      "id": "DRIK_2026_KRISHNA_JANMASHTAMI",
+      "date": "2026-09-04",
+      "festival_id": "krishna-janmashtami",
+      "expected_amanta_masa": "Shravana",
+      "expected_purnimanta_masa": "Bhadrapada",
+      "expected_udaya_paksha": "Krishna",
+      "expected_udaya_tithi": "Ashtami"
+    },
+    {
+      "id": "DRIK_2026_GANESH_CHATURTHI",
+      "date": "2026-09-14",
+      "festival_id": "ganesh-chaturthi",
+      "expected_amanta_masa": "Bhadrapada",
+      "expected_purnimanta_masa": "Bhadrapada",
+      "expected_udaya_paksha": "Shukla",
+      "expected_udaya_tithi": "Tritiya",
+      "tithi_end_local_24": "07:06",
+      "tithi_end_tolerance_minutes": 3
+    },
+    {
       "id": "DRIK_2026_VIJAYA_DASHAMI",
       "date": "2026-10-20",
+      "festival_id": "vijaya-dashami",
       "expected_amanta_masa": "Ashwin",
       "expected_purnimanta_masa": "Ashwin",
       "expected_udaya_paksha": "Shukla",
       "expected_udaya_tithi": "Navami",
       "tithi_end_local_24": "12:50",
       "tithi_end_tolerance_minutes": 3
+    },
+    {
+      "id": "DRIK_2026_VIJAYA_DASHAMI_NEXT_DAY_EXCLUDED",
+      "date": "2026-10-21",
+      "forbidden_festival_id": "vijaya-dashami",
+      "expected_amanta_masa": "Ashwin",
+      "expected_purnimanta_masa": "Ashwin",
+      "expected_udaya_paksha": "Shukla",
+      "expected_udaya_tithi": "Dashami",
+      "tithi_end_local_24": "14:11",
+      "tithi_end_tolerance_minutes": 3
+    },
+    {
+      "id": "DRIK_2026_DHANTERAS",
+      "date": "2026-11-06",
+      "festival_id": "dhanteras-pradosh",
+      "expected_amanta_masa": "Ashwin",
+      "expected_purnimanta_masa": "Kartika",
+      "expected_udaya_paksha": "Krishna"
     },
     {
       "id": "DRIK_2026_DIWALI_LAKSHMI_PUJA",
