@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import express from 'express';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import {
   createTimingGateway,
   validTimingRequest,
@@ -400,3 +401,32 @@ test('gate open computes real Panchang, Hora, Choghadiya and Tara Bala windows r
     },
     { releaseAuthorized: true, taraBalaAuthorized: true }
   ));
+
+test('recursive src/ and frontend/src/ mirror parity guard enforces zero diverging files across entire tree', () => {
+  const walkRelativeFiles = (rootDir: string, currentDir: string = rootDir): string[] => {
+    const entries = readdirSync(currentDir, { withFileTypes: true });
+    const files: string[] = [];
+    for (const entry of entries) {
+      const fullPath = join(currentDir, entry.name);
+      if (entry.isDirectory()) {
+        files.push(...walkRelativeFiles(rootDir, fullPath));
+      } else if (entry.isFile() && /\.(ts|tsx|css)$/.test(entry.name)) {
+        files.push(relative(rootDir, fullPath).replace(/\\/g, '/'));
+      }
+    }
+    return files.sort();
+  };
+
+  const srcRoot = join(process.cwd(), 'src');
+  const frontendSrcRoot = join(process.cwd(), 'frontend', 'src');
+  const srcFiles = walkRelativeFiles(srcRoot);
+  const frontendFiles = walkRelativeFiles(frontendSrcRoot);
+
+  assert.deepEqual(srcFiles, frontendFiles, 'File list mismatch between src/ and frontend/src/');
+
+  for (const relPath of srcFiles) {
+    const a = readFileSync(join(srcRoot, relPath), 'utf8').replace(/\r\n/g, '\n').trimEnd();
+    const b = readFileSync(join(frontendSrcRoot, relPath), 'utf8').replace(/\r\n/g, '\n').trimEnd();
+    assert.equal(a, b, `Mirror file divergence detected between src/${relPath} and frontend/src/${relPath}`);
+  }
+});

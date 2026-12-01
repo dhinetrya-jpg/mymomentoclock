@@ -148,13 +148,30 @@ export class OfflineStorageManager {
     if (!record) return null;
 
     const key = await this.getOrCreateDeviceKey();
+    const iv = new Uint8Array(record.iv);
+    const cipherBytes = new Uint8Array(record.cipherData);
+
     const decryptedBuffer = await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv: new Uint8Array(record.iv) },
+      { name: 'AES-GCM', iv },
       key,
-      new Uint8Array(record.cipherData)
+      cipherBytes
     );
 
-    const decoded = new TextDecoder().decode(decryptedBuffer);
-    return JSON.parse(decoded) as EncryptedUserProfile;
+    const decodedStr = new TextDecoder().decode(decryptedBuffer);
+    return JSON.parse(decodedStr);
+  }
+
+  /**
+   * Lists all locally saved profile summaries without decrypting sensitive details
+   */
+  public static async listProfiles(): Promise<string[]> {
+    const db = await this.getDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.getAllKeys();
+      req.onsuccess = () => resolve((req.result as string[]) || []);
+      req.onerror = () => reject(req.error);
+    });
   }
 }

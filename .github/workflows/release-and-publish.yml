@@ -1,0 +1,258 @@
+name: Release, Docker Images (GHCR) & Live Deployment
+
+on:
+  push:
+    branches: [ main, master, astra ]
+    tags: [ 'v*.*.*' ]
+  workflow_dispatch:
+    inputs:
+      trigger_deploy_hook:
+        description: 'Trigger configured live cloud deploy webhook (if PRODUCTION_DEPLOY_HOOK_URL secret exists)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify-and-package:
+    name: Verify Gates & Package Web Bundle
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      short_sha: ${{ steps.meta.outputs.short_sha }}
+      version_label: ${{ steps.meta.outputs.version_label }}
+      is_tag: ${{ steps.meta.outputs.is_tag }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compute version metadata
+        id: meta
+        run: |
+          SHORT_SHA="$(git rev-parse --short=12 HEAD)"
+          echo "short_sha=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            echo "is_tag=true" >> "$GITHUB_OUTPUT"
+            echo "version_label=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
+          else
+            SAFE_BRANCH="$(echo "${GITHUB_REF_NAME}" | tr '/:' '--' | tr '[:upper:]' '[:lower:]')"
+            echo "is_tag=false" >> "$GITHUB_OUTPUT"
+            echo "version_label=${SAFE_BRANCH}-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run typechecks, 540-case ephemeris corpus, mirror sync, and security gates
+        run: |
+          npm run lint
+          npm --prefix frontend run lint
+          node --import tsx --test \
+            tests/calculation/golden_ephemeris_reference.test.ts \
+            tests/calculation/strict_inputs.test.ts \
+            tests/calculation/muhurta_500_corpus.test.ts \
+            tests/timing/contracts.test.tsx \
+            tests/payment/boundary.test.ts \
+            tests/phase1/security.test.ts
+          python3 tests/release/pages_guard_test.py
+
+      - name: Build production web assets
+        run: |
+          NODE_ENV=production npm run build
+          NODE_ENV=production npm --prefix frontend run build
+
+      - name: Archive verifiable release tarball & SHA-256 checksums
+        run: |
+          VERSION="${{ steps.meta.outputs.version_label }}"
+          mkdir -p release-artifacts
+          tar -czf "release-artifacts/mymomentoclock-web-${VERSION}.tar.gz" \
+            dist \
+            server.ts \
+            server \
+            src \
+            package.json \
+            package-lock.json \
+            Dockerfile.web \
+            docker-compose.yml \
+            render.yaml
+          (cd release-artifacts && sha256sum "mymomentoclock-web-${VERSION}.tar.gz" > SHA256SUMS.txt)
+
+      - name: Upload release bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mymomentoclock-release-${{ steps.meta.outputs.version_label }}
+          path: release-artifacts/*
+          if-no-files-found: error
+          retention-days: 30
+
+  docker-smoke-and-ghcr:
+    name: Build, Smoke-Test & Publish Production Containers (GHCR)
+    needs: verify-and-package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 for deployment smoke suite
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build Web & Native Go production Docker images
+        run: |
+          OWNER_LC="$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')"
+          WEB_IMG="ghcr.io/${OWNER_LC}/mymomentoclock-web"
+          API_IMG="ghcr.io/${OWNER_LC}/mymomentoclock-api"
+          SHA_TAG="sha-${{ needs.verify-and-package.outputs.short_sha }}"
+
+          docker build -f Dockerfile.web -t "${WEB_IMG}:${SHA_TAG}" .
+          docker build -f Dockerfile -t "${API_IMG}:${SHA_TAG}" .
+
+          echo "WEB_IMG=${WEB_IMG}" >> "$GITHUB_ENV"
+          echo "API_IMG=${API_IMG}" >> "$GITHUB_ENV"
+          echo "SHA_TAG=${SHA_TAG}" >> "$GITHUB_ENV"
+
+      - name: Live container readiness, contract & asset smoke verification
+        run: |
+          DIAG_CFG="$(mktemp)"
+          printf '%s\n' '{"mode":"MOSHIER","usage":"DIAGNOSTIC_ONLY"}' > "${DIAG_CFG}"
+          chmod 0644 "${DIAG_CFG}"
+
+          cleanup() {
+            rm -f "${DIAG_CFG}"
+            docker rm -f mmo-smoke-api mmo-smoke-web >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          docker run -d --name mmo-smoke-api \
+            -p 127.0.0.1:18080:8080 \
+            -v "${DIAG_CFG}:/run/astronomy-diagnostic.json:ro" \
+            -e ASTRONOMY_NATIVE_CONFIG_FILE=/run/astronomy-diagnostic.json \
+            "${API_IMG}:${SHA_TAG}"
+
+          docker run -d --name mmo-smoke-web \
+            -p 127.0.0.1:13000:3000 \
+            "${WEB_IMG}:${SHA_TAG}"
+
+          node tests/deployment/smoke.mjs engine "http://127.0.0.1:18080"
+          node tests/deployment/smoke.mjs web "http://127.0.0.1:13000"
+          PHASE1_WEB_URL="http://127.0.0.1:13000" PHASE1_ENGINE_URL="http://127.0.0.1:18080" node tests/phase1/contracts.mjs
+
+      - name: Log in to GitHub Container Registry (GHCR)
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tag and push verified images to GHCR
+        run: |
+          docker push "${WEB_IMG}:${SHA_TAG}"
+          docker push "${API_IMG}:${SHA_TAG}"
+
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG_VER="${GITHUB_REF#refs/tags/}"
+            docker tag "${WEB_IMG}:${SHA_TAG}" "${WEB_IMG}:${TAG_VER}"
+            docker tag "${API_IMG}:${SHA_TAG}" "${API_IMG}:${TAG_VER}"
+            docker push "${WEB_IMG}:${TAG_VER}"
+            docker push "${API_IMG}:${TAG_VER}"
+
+            docker tag "${WEB_IMG}:${SHA_TAG}" "${WEB_IMG}:latest"
+            docker tag "${API_IMG}:${SHA_TAG}" "${API_IMG}:latest"
+            docker push "${WEB_IMG}:latest"
+            docker push "${API_IMG}:latest"
+          else
+            BRANCH_TAG="$(echo "${GITHUB_REF_NAME}" | tr '/:' '--' | tr '[:upper:]' '[:lower:]')"
+            docker tag "${WEB_IMG}:${SHA_TAG}" "${WEB_IMG}:${BRANCH_TAG}"
+            docker tag "${API_IMG}:${SHA_TAG}" "${API_IMG}:${BRANCH_TAG}"
+            docker push "${WEB_IMG}:${BRANCH_TAG}"
+            docker push "${API_IMG}:${BRANCH_TAG}"
+
+            if [[ "${GITHUB_REF}" == "refs/heads/main" || "${GITHUB_REF}" == "refs/heads/master" ]]; then
+              docker tag "${WEB_IMG}:${SHA_TAG}" "${WEB_IMG}:latest"
+              docker tag "${API_IMG}:${SHA_TAG}" "${API_IMG}:latest"
+              docker push "${WEB_IMG}:latest"
+              docker push "${API_IMG}:latest"
+            fi
+          fi
+
+  github-release:
+    name: Publish GitHub Release (on v*.*.* Tag)
+    needs: [verify-and-package, docker-smoke-and-ghcr]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download verified release bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: mymomentoclock-release-${{ needs.verify-and-package.outputs.version_label }}
+          path: release-artifacts
+
+      - name: Create GitHub Release via GitHub CLI
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          OWNER_LC="$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')"
+          cat > release-notes.md <<EOF
+          ## MyMomentOclock ${TAG}
+
+          ### Verified Container Images (GHCR)
+          - **Web + Express API (`:3000`)**: \`ghcr.io/${OWNER_LC}/mymomentoclock-web:${TAG}\`
+          - **Native Go Service (`:8080`)**: \`ghcr.io/${OWNER_LC}/mymomentoclock-api:${TAG}\`
+
+          ### Production Release Gate Status
+          - \`POST /api/v1/timing/daily\`: **Fail-Closed (\`HTTP 503 CORE_P0_01_NOT_VERIFIED\`, \`release_authorized: false\`)** until commercial ephemeris licensing and classical Jyotishi rule sign-off are finalized.
+          - Verified in CI across the 540-case Global Muhurta & IANA Corpus, 12-case Natal Chart Golden Corpus, mTLS/payment boundary checks, and live Docker smoke tests.
+          EOF
+
+          gh release create "${TAG}" \
+            release-artifacts/* \
+            --title "MyMomentOclock ${TAG}" \
+            --notes-file release-notes.md \
+            --generate-notes
+
+  live-deploy-webhook:
+    name: Trigger Live Cloud Deployment (Optional Webhook)
+    needs: [verify-and-package, docker-smoke-and-ghcr]
+    if: >-
+      github.ref == 'refs/heads/main' ||
+      github.ref == 'refs/heads/master' ||
+      startsWith(github.ref, 'refs/tags/v') ||
+      (github.event_name == 'workflow_dispatch' && inputs.trigger_deploy_hook == true)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Trigger live cloud deployment hook if configured
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.PRODUCTION_DEPLOY_HOOK_URL }}
+        run: |
+          if [[ -z "${DEPLOY_HOOK_URL}" ]]; then
+            echo "No PRODUCTION_DEPLOY_HOOK_URL secret configured yet; skipping external cloud webhook trigger." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          curl --fail --silent --show-error -X POST "${DEPLOY_HOOK_URL}"
+          echo "Triggered live cloud deployment webhook for ${GITHUB_REF_NAME} (${GITHUB_SHA})." >> "$GITHUB_STEP_SUMMARY"

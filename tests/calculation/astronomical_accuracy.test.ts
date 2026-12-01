@@ -109,9 +109,9 @@ test('Legacy regression (not independent acceptance): A05: Delta-T calculation p
     Math.abs(deltaT2000 - f.expected.deltaTSeconds) < fixturesData.tolerances.delta_t_seconds,
     `Delta-T J2000 difference ${Math.abs(deltaT2000 - f.expected.deltaTSeconds)}s exceeds tolerance`
   );
-  // 2026 polynomial value (~70.9s based on IERS projection / PAC India)
+  // 2026 USNO / IERS Bulletin A observed value (~69.18s)
   const deltaT2026 = calculateDeltaT(2026);
-  assert.ok(deltaT2026 > 70.0 && deltaT2026 < 80.0, `Delta-T 2026 ${deltaT2026}s outside expected range [70, 80]`);
+  assert.ok(deltaT2026 > 68.5 && deltaT2026 < 75.0, `Delta-T 2026 ${deltaT2026}s outside expected IERS range [68.5, 75]`);
 });
 
 test('Legacy regression (not independent acceptance): A06: Lahiri Ayanamsa at J2000.0 agrees with Indian Astronomical Ephemeris within 1 arcsecond', () => {

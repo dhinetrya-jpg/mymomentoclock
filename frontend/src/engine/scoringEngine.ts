@@ -282,15 +282,16 @@ export class PersonalAuspiciousnessScoringEngine {
       return instantMs >= s && instantMs < e;
     };
 
-    const isRahuKaalActive = inWindow(k.rahuKaal);
-    const isYamaghantaActive = inWindow(k.yamaghanta);
-    const isGulikaActive = inWindow(k.gulikaKaal);
+    const isPolarDayOrNight = Boolean(dayData.solarMetrics.isPolar);
+    const isRahuKaalActive = !isPolarDayOrNight && inWindow(k.rahuKaal);
+    const isYamaghantaActive = !isPolarDayOrNight && inWindow(k.yamaghanta);
+    const isGulikaActive = !isPolarDayOrNight && inWindow(k.gulikaKaal);
     const isVarjyamActive = inWindow(k.varjyam);
-    const isAbhijitActive = inWindow(k.abhijitMuhurta) && k.abhijitMuhurta.isValidOnThisDay;
-    const isBrahmaActive = inWindow(k.brahmaMuhurta);
-    const isVijayaActive = inWindow(k.vijayaMuhurta);
+    const isAbhijitActive = !isPolarDayOrNight && inWindow(k.abhijitMuhurta) && k.abhijitMuhurta.isValidOnThisDay;
+    const isBrahmaActive = !isPolarDayOrNight && inWindow(k.brahmaMuhurta);
+    const isVijayaActive = !isPolarDayOrNight && inWindow(k.vijayaMuhurta);
     const isAmritKaalActive = inWindow(k.amritKaal) && !isRahuKaalActive && !isYamaghantaActive && !isVarjyamActive;
-    const isGodhuliActive = inWindow(k.godhuliKaal) && !isRahuKaalActive;
+    const isGodhuliActive = !isPolarDayOrNight && inWindow(k.godhuliKaal) && !isRahuKaalActive;
 
     if (isRahuKaalActive) baseScore += k.rahuKaal.scoreImpact;
     if (isYamaghantaActive) baseScore += k.yamaghanta.scoreImpact;
@@ -332,7 +333,9 @@ export class PersonalAuspiciousnessScoringEngine {
     const activeChog =
       allChoghadiyas.find(c => instantMs >= c.startMs && instantMs < c.endMs) ||
       dayData.choghadiya.dayChoghadiya[0];
-    baseScore += activeChog.scoreImpact;
+    if (!isPolarDayOrNight) {
+      baseScore += activeChog.scoreImpact;
+    }
 
     const allHoras = [
       ...(dayData.preSunriseHoras || []),
@@ -341,7 +344,9 @@ export class PersonalAuspiciousnessScoringEngine {
     const activeHora =
       allHoras.find(h => instantMs >= h.startMs && instantMs < h.endMs) ||
       dayData.horas[0];
-    baseScore += activeHora.isAuspicious ? 10 : -10;
+    if (!isPolarDayOrNight) {
+      baseScore += activeHora.isAuspicious ? 10 : -10;
+    }
 
     let taraCategory = 'General Timing (Non-Personalized)';
     let chandraHouse = 1;
@@ -412,6 +417,10 @@ export class PersonalAuspiciousnessScoringEngine {
         : 'Inauspicious planetary confluence. Exercise restraint and wait for the next Shubha or Amritham window.';
     }
 
+    const polarPrefix = isPolarDayOrNight
+      ? '[Polar Horizon Mode — Solar Kaalas Suppressed; Lunar Panchanga Only] '
+      : '';
+
     return {
       timestampIso: safeDate.toISOString(),
       epochMs: instantMs,
@@ -422,9 +431,13 @@ export class PersonalAuspiciousnessScoringEngine {
       auspiciousnessScore: finalScore,
       tier,
       colorHex,
-      activeChoghadiya: `${activeChog.name} (${activeChog.isAuspicious ? 'Auspicious' : 'Inauspicious'})`,
+      activeChoghadiya: isPolarDayOrNight
+        ? `${activeChog.name} (Polar Noon±6h Conv.)`
+        : `${activeChog.name} (${activeChog.isAuspicious ? 'Auspicious' : 'Inauspicious'})`,
       activeChoghadiyaName: activeChog.name,
-      activeHora: `${activeHora.rulingPlanet} Hora`,
+      activeHora: isPolarDayOrNight
+        ? `${activeHora.rulingPlanet} Hora (Polar Noon±6h Conv.)`
+        : `${activeHora.rulingPlanet} Hora`,
       activeHoraPlanet: activeHora.rulingPlanet,
       isRahuKaalActive,
       isYamaghantaActive,
@@ -437,7 +450,7 @@ export class PersonalAuspiciousnessScoringEngine {
       chandraBalaConvention: convention,
       lunarPakshaAtInstant,
       isAshtamaChandra,
-      executiveAdvice
+      executiveAdvice: `${polarPrefix}${executiveAdvice}`
     };
   }
 

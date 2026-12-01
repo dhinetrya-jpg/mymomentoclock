@@ -195,6 +195,14 @@ export class AiNarrativeEngine {
     dayData: DayAnalysisResult
   ): NarrativeSummary {
     const score = activeSample.auspiciousnessScore;
+    if (dayData.solarMetrics.isPolar) {
+      return {
+        executiveOneLiner: `Polar Horizon Mode (${dayData.solarMetrics.polarCondition === 'POLAR_DAY' ? '24h Midnight Sun' : '24h Polar Night'}) at ${activeSample.localTime12Hr} — Lunar Panchanga score ${score}% (${activeSample.tier}).`,
+        goldenWindowNotice: `Physical sunrise/sunset does not occur today; horizon-dependent solar Kaalas (Rahu Kaalam, Abhijit) are suppressed. Align with Lunar Amrit Kaal (${dayData.fixedKaalas.amritKaal.start12Hr} – ${dayData.fixedKaalas.amritKaal.end12Hr}).`,
+        cautionaryNotice: `Avoid Lunar Varjyam (${dayData.fixedKaalas.varjyam.start12Hr} – ${dayData.fixedKaalas.varjyam.end12Hr}) and Vishti Karana spans.`,
+        source: 'OFFLINE_DETERMINISTIC_TEMPLATE'
+      };
+    }
     const rahuSpan = `${dayData.fixedKaalas.rahuKaal.start12Hr} – ${dayData.fixedKaalas.rahuKaal.end12Hr}`;
 
     if (activeSample.isRahuKaalActive || score < 40) {
@@ -356,6 +364,7 @@ export class AiNarrativeEngine {
       tithi: string;
       nakshatra: string;
       tara: string;
+      isPolar: boolean;
     } | null = null;
 
     for (const dStr of candidateDates) {
@@ -369,8 +378,10 @@ export class AiNarrativeEngine {
         if (s.isRahuKaalActive || s.isYamaghantaActive || s.isAshtamaChandra) continue;
 
         let domainRank = s.auspiciousnessScore;
-        if (rule.preferredHoras.includes(s.activeHoraPlanet)) domainRank += 12;
-        if (rule.preferredChoghadiyas.includes(s.activeChoghadiyaName)) domainRank += 10;
+        if (!dData.solarMetrics.isPolar) {
+          if (rule.preferredHoras.includes(s.activeHoraPlanet)) domainRank += 12;
+          if (rule.preferredChoghadiyas.includes(s.activeChoghadiyaName)) domainRank += 10;
+        }
 
         const angles = HighPrecisionAstroEngine.calculateLiveAngles(
           s.epochMs,
@@ -417,13 +428,17 @@ export class AiNarrativeEngine {
             lagnaName: ZODIAC_SIGNS[lagnaIdx],
             tithi: `${dData.panchanga.tithi.paksha} ${dData.panchanga.tithi.name}`,
             nakshatra: dData.panchanga.nakshatra.name,
-            tara: s.taraBalaCategory
+            tara: s.taraBalaCategory,
+            isPolar: Boolean(dData.solarMetrics.isPolar)
           };
         }
       }
     }
 
     if (!bestCandidate) {
+      const fallbackSpan = todayData.solarMetrics.isPolar
+        ? `${todayData.fixedKaalas.amritKaal.start12Hr} – ${todayData.fixedKaalas.amritKaal.end12Hr} (Lunar Amrit Kaal — Polar Solar Kaalas Suppressed)`
+        : `${todayData.fixedKaalas.vijayaMuhurta.start12Hr} – ${todayData.fixedKaalas.vijayaMuhurta.end12Hr} (Vijaya Muhurta fallback)`;
       return {
         intent,
         intentLabel: rule.label,
@@ -431,14 +446,16 @@ export class AiNarrativeEngine {
         verdict: `Heavy affliction (such as Ashtama Chandra or narrow hours) detected on ${todayData.date} (${curSample.auspiciousnessScore}%). Prefer postponing by 24–48 hours or apply emergency mitigation.`,
         score: curSample.auspiciousnessScore,
         currentInstantScore: curSample.auspiciousnessScore,
-        bestWindow: `${todayData.fixedKaalas.vijayaMuhurta.start12Hr} – ${todayData.fixedKaalas.vijayaMuhurta.end12Hr} (Vijaya Muhurta fallback)`,
+        bestWindow: fallbackSpan,
         bestDate: todayData.date,
         advice: rule.advice,
         mitigation: rule.mitigation
       };
     }
 
-    const bestWindow = `${bestCandidate.dayName}, ${bestCandidate.date} · ${bestCandidate.start12Hr} – ${bestCandidate.end12Hr} (${bestCandidate.chog} Choghadiya · ${bestCandidate.hora} Hora · ${bestCandidate.lagnaName} Lagna)`;
+    const bestWindow = bestCandidate.isPolar
+      ? `${bestCandidate.dayName}, ${bestCandidate.date} · ${bestCandidate.start12Hr} – ${bestCandidate.end12Hr} (${bestCandidate.lagnaName} Lagna · Lunar Panchanga Only; Horizon Solar Kaalas Undefined in Polar Mode)`
+      : `${bestCandidate.dayName}, ${bestCandidate.date} · ${bestCandidate.start12Hr} – ${bestCandidate.end12Hr} (${bestCandidate.chog} Choghadiya · ${bestCandidate.hora} Hora · ${bestCandidate.lagnaName} Lagna)`;
     const synastryNote = params.natal ? ` Personalized Tara Bala: ${bestCandidate.tara}.` : ' Evaluated in Universal City Mode.';
     const currentNote = curSample.isRahuKaalActive
       ? ` (Note: Your currently selected clock instant ${curSample.localTime12Hr} is inside Rahu Kaalam at ${curSample.auspiciousnessScore}%—wait for the Golden Window above!)`

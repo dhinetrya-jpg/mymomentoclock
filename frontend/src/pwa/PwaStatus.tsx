@@ -71,7 +71,12 @@ export function PwaStatus() {
   }, []);
 
   const applyUpdate = () => {
-    if (!waiting || waiting.state !== 'installed' || !window.confirm('Reload to apply the latest app update?')) return;
+    if (
+      !waiting ||
+      waiting.state !== 'installed' ||
+      !window.confirm('Reload to apply the latest app update? Unsaved birth details on this page will be cleared.')
+    )
+      return;
     navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), { once: true });
     waiting.postMessage({ type: 'APPLY_SHELL_UPDATE' });
   };
@@ -98,8 +103,8 @@ export function PwaStatus() {
       <div className="mx-auto max-w-7xl space-y-2">
         <p role="status" aria-live="polite">
           {online
-            ? '🟢 Application Shell Ready — Static assets & 165+ catalog cities work offline; personalized timing windows strictly follow server release authorization (/api/v1/timing/capability).'
-            : '🟡 Offline Mode Active — Static shell, 165+ catalog cities, and unvalidated natal chart previews remain available locally; gated server APIs remain fail-closed.'}
+            ? 'Connection detected. Static assets & 165+ catalog cities work offline; personalized timing windows strictly follow server release authorization (/api/v1/timing/capability).'
+            : 'You are offline. Static shell, 165+ catalog cities, and unvalidated natal chart previews remain available locally; gated server APIs remain fail-closed.'}
         </p>
         {waiting && (
           <div className="space-y-2">
@@ -111,17 +116,17 @@ export function PwaStatus() {
         )}
         {install && (
           <button type="button" className="rounded border border-amber-400 px-3 py-1.5 text-amber-200" onClick={offerInstall}>
-            Install MyMomentOclock App
+            Install MyMomentOclock
           </button>
         )}
         {installed && <p role="status">Your browser reported that the app was installed.</p>}
         {message && <p role="status">{message}</p>}
         <details>
           <summary className="cursor-pointer py-1 text-rose-300 hover:text-amber-200">
-            Install &amp; Offline Privacy Information
+            Install and offline information
           </summary>
           <p className="mt-1 max-w-3xl text-rose-300/80 leading-relaxed">
-            MyMomentOclock computes topocentric solar sunrise/sunset, 5-Limb Panchanga, and natal synastry locally in your browser. Personal profile data is never transmitted to any external AI server and is stored locally only when you explicitly save a profile.
+            MyMomentOclock caches static shell assets locally while keeping personalized timing windows gated by server release authorization. Personal birth inputs are never cached by the service worker or sent to external AI providers.
           </p>
         </details>
       </div>

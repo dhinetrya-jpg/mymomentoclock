@@ -1,0 +1,191 @@
+{
+  "schema_version": 1,
+  "retrieved_at_utc": "2026-11-27T14:35:00Z",
+  "purpose": "Frozen external sunrise, sunset, solar noon & 2026 Drik Panchang cross-check benchmarks (independent of src/engine/planetaryEphemeris.ts)",
+  "horizon_convention": "Apparent upper-limb solar horizon h0 = -50 arcmin (-0.833333 deg = 16 arcmin semidiameter + 34 arcmin standard refraction at 0m elevation)",
+  "skyfield_de421_solar": [
+    {
+      "id": "SKYFIELD_KOLKATA_2026_03_19",
+      "city": "Kolkata, India",
+      "date": "2026-03-19",
+      "latitude": 22.5726,
+      "longitude": 88.3639,
+      "timezone": "Asia/Kolkata",
+      "sunrise_utc": "2026-03-19T00:11:52.435699Z",
+      "sunset_utc": "2026-03-19T12:17:08.611132Z",
+      "solar_noon_utc": "2026-03-19T06:14:20.611882Z",
+      "tolerance_seconds": 60,
+      "source": "Skyfield 1.54 + JPL DE421"
+    },
+    {
+      "id": "SKYFIELD_KOLKATA_2026_05_23_RISE",
+      "city": "Kolkata, India",
+      "date": "2026-05-23",
+      "latitude": 22.5726,
+      "longitude": 88.3639,
+      "timezone": "Asia/Kolkata",
+      "sunrise_utc": "2026-05-22T23:23:31.198609Z",
+      "sunset_utc": null,
+      "solar_noon_utc": null,
+      "tolerance_seconds": 60,
+      "source": "Skyfield 1.54 + JPL DE421"
+    },
+    {
+      "id": "SKYFIELD_NEW_YORK_2026_03_08_DST_GAP",
+      "city": "New York, USA",
+      "date": "2026-03-08",
+      "latitude": 40.7128,
+      "longitude": -74.006,
+      "timezone": "America/New_York",
+      "sunrise_utc": "2026-03-08T11:18:52.747173Z",
+      "sunset_utc": "2026-03-08T22:55:10.389649Z",
+      "solar_noon_utc": "2026-03-08T17:06:41.977368Z",
+      "tolerance_seconds": 60,
+      "source": "Skyfield 1.54 + JPL DE421"
+    },
+    {
+      "id": "SKYFIELD_NEW_YORK_2026_11_01_DST_FOLD",
+      "city": "New York, USA",
+      "date": "2026-11-01",
+      "latitude": 40.7128,
+      "longitude": -74.006,
+      "timezone": "America/New_York",
+      "sunrise_utc": "2026-11-01T11:26:26.900935Z",
+      "sunset_utc": "2026-11-01T21:52:13.434356Z",
+      "solar_noon_utc": "2026-11-01T16:39:35.657805Z",
+      "tolerance_seconds": 60,
+      "source": "Skyfield 1.54 + JPL DE421"
+    },
+    {
+      "id": "SKYFIELD_TORONTO_2026_03_03",
+      "city": "Toronto, Canada",
+      "date": "2026-03-03",
+      "latitude": 43.6532,
+      "longitude": -79.3832,
+      "timezone": "America/Toronto",
+      "sunrise_utc": "2026-03-03T11:50:33.623122Z",
+      "sunset_utc": "2026-03-03T23:08:52.221200Z",
+      "solar_noon_utc": "2026-03-03T17:29:21.927506Z",
+      "tolerance_seconds": 60,
+      "source": "Skyfield 1.54 + JPL DE421"
+    },
+    {
+      "id": "SKYFIELD_VANCOUVER_2026_03_19",
+      "city": "Vancouver, Canada",
+      "date": "2026-03-19",
+      "latitude": 49.2827,
+      "longitude": -123.1207,
+      "timezone": "America/Vancouver",
+      "sunrise_utc": "2026-03-19T14:16:57.818245Z",
+      "sunset_utc": "2026-03-20T02:24:11.070532Z",
+      "solar_noon_utc": "2026-03-19T20:20:06.614847Z",
+      "tolerance_seconds": 60,
+      "source": "Skyfield 1.54 + JPL DE421"
+    },
+    {
+      "id": "SKYFIELD_TROMSO_2026_06_21_POLAR_DAY",
+      "city": "Tromso, Norway",
+      "date": "2026-06-21",
+      "latitude": 69.6492,
+      "longitude": 18.9553,
+      "timezone": "Europe/Oslo",
+      "sunrise_utc": null,
+      "sunset_utc": null,
+      "solar_noon_utc": "2026-06-21T10:45:59.056409Z",
+      "expected_polar": "POLAR_DAY",
+      "tolerance_seconds": 60,
+      "source": "Skyfield 1.54 + JPL DE421"
+    },
+    {
+      "id": "SKYFIELD_TROMSO_2026_12_21_POLAR_NIGHT",
+      "city": "Tromso, Norway",
+      "date": "2026-12-21",
+      "latitude": 69.6492,
+      "longitude": 18.9553,
+      "timezone": "Europe/Oslo",
+      "sunrise_utc": null,
+      "sunset_utc": null,
+      "solar_noon_utc": "2026-12-21T10:42:12.919032Z",
+      "expected_polar": "POLAR_NIGHT",
+      "tolerance_seconds": 60,
+      "source": "Skyfield 1.54 + JPL DE421"
+    }
+  ],
+  "almanac_local_hhmm_solar": [
+    { "id": "PAC_DELHI_2026_01_15", "date": "2026-01-15", "latitude": 28.6139, "longitude": 77.2090, "timezone": "Asia/Kolkata", "sunrise_local": "07:15", "sunset_local": "17:46", "tolerance_minutes": 1, "source": "PAC Rashtriya Panchang / USNO" },
+    { "id": "PAC_DELHI_2026_03_21", "date": "2026-03-21", "latitude": 28.6139, "longitude": 77.2090, "timezone": "Asia/Kolkata", "sunrise_local": "06:24", "sunset_local": "18:33", "tolerance_minutes": 1, "source": "PAC Rashtriya Panchang / USNO" },
+    { "id": "PAC_DELHI_2026_06_21", "date": "2026-06-21", "latitude": 28.6139, "longitude": 77.2090, "timezone": "Asia/Kolkata", "sunrise_local": "05:24", "sunset_local": "19:22", "tolerance_minutes": 2, "source": "USNO / TimeAndDate" },
+    { "id": "PAC_DELHI_2026_09_23", "date": "2026-09-23", "latitude": 28.6139, "longitude": 77.2090, "timezone": "Asia/Kolkata", "sunrise_local": "06:10", "sunset_local": "18:17", "tolerance_minutes": 2, "source": "Drik Panchang / USNO" },
+    { "id": "PAC_DELHI_2026_11_08", "date": "2026-11-08", "latitude": 28.6139, "longitude": 77.2090, "timezone": "Asia/Kolkata", "sunrise_local": "06:38", "sunset_local": "17:31", "tolerance_minutes": 1, "source": "PAC Rashtriya Panchang / USNO" },
+    { "id": "PAC_KOLKATA_1989_11_23", "date": "1989-11-23", "latitude": 22.5726, "longitude": 88.3639, "timezone": "Asia/Kolkata", "sunrise_local": "05:54", "sunset_local": "16:51", "tolerance_minutes": 1, "source": "Indian Astronomical Ephemeris 1989" },
+    { "id": "USNO_LONDON_2026_03_20", "date": "2026-03-20", "latitude": 51.5074, "longitude": -0.1278, "timezone": "Europe/London", "sunrise_local": "06:02", "sunset_local": "18:14", "tolerance_minutes": 2, "source": "USNO / HMNAO" },
+    { "id": "USNO_LONDON_2026_06_21", "date": "2026-06-21", "latitude": 51.5074, "longitude": -0.1278, "timezone": "Europe/London", "sunrise_local": "04:43", "sunset_local": "21:21", "tolerance_minutes": 2, "source": "USNO / HMNAO" },
+    { "id": "USNO_LONDON_2026_12_21", "date": "2026-12-21", "latitude": 51.5074, "longitude": -0.1278, "timezone": "Europe/London", "sunrise_local": "08:04", "sunset_local": "15:53", "tolerance_minutes": 2, "source": "USNO / HMNAO" },
+    { "id": "NAOJ_TOKYO_2026_03_20", "date": "2026-03-20", "latitude": 35.6762, "longitude": 139.6503, "timezone": "Asia/Tokyo", "sunrise_local": "05:45", "sunset_local": "17:53", "tolerance_minutes": 2, "source": "NAOJ / TimeAndDate" },
+    { "id": "NAOJ_TOKYO_2026_09_23", "date": "2026-09-23", "latitude": 35.6762, "longitude": 139.6503, "timezone": "Asia/Tokyo", "sunrise_local": "05:29", "sunset_local": "17:37", "tolerance_minutes": 2, "source": "NAOJ / TimeAndDate" },
+    { "id": "NAOJ_TOKYO_2026_12_21", "date": "2026-12-21", "latitude": 35.6762, "longitude": 139.6503, "timezone": "Asia/Tokyo", "sunrise_local": "06:47", "sunset_local": "16:32", "tolerance_minutes": 2, "source": "NAOJ / TimeAndDate" }
+  ],
+  "drik_panchang_2026_delhi": [
+    {
+      "id": "DRIK_2026_MAHA_SHIVARATRI",
+      "date": "2026-02-15",
+      "festival_id": "maha-shivaratri",
+      "expected_amanta_masa": "Magha",
+      "expected_purnimanta_masa": "Phalguna",
+      "expected_udaya_paksha": "Krishna",
+      "expected_udaya_tithi": "Trayodashi",
+      "tithi_end_local_24": "17:04",
+      "tithi_end_tolerance_minutes": 3
+    },
+    {
+      "id": "DRIK_2026_AKSHAYA_TRITIYA",
+      "date": "2026-04-19",
+      "expected_amanta_masa": "Vaishakha",
+      "expected_purnimanta_masa": "Vaishakha",
+      "expected_udaya_paksha": "Shukla",
+      "expected_udaya_tithi": "Dwitiya",
+      "tithi_end_local_24": "10:49",
+      "tithi_end_tolerance_minutes": 3
+    },
+    {
+      "id": "DRIK_2026_ADHIKA_JYESHTHA_PURNIMA",
+      "date": "2026-05-31",
+      "expected_is_adhika": true,
+      "expected_amanta_masa": "Jyeshtha",
+      "expected_udaya_paksha": "Shukla",
+      "expected_udaya_tithi": "Purnima"
+    },
+    {
+      "id": "DRIK_2026_GURU_PURNIMA_WEDNESDAY",
+      "date": "2026-07-29",
+      "expected_amanta_masa": "Ashadha",
+      "expected_purnimanta_masa": "Ashadha",
+      "expected_udaya_paksha": "Shukla",
+      "expected_udaya_tithi": "Purnima",
+      "tithi_end_local_24": "20:05",
+      "tithi_end_tolerance_minutes": 3,
+      "expected_abhijit_valid": false
+    },
+    {
+      "id": "DRIK_2026_VIJAYA_DASHAMI",
+      "date": "2026-10-20",
+      "expected_amanta_masa": "Ashwin",
+      "expected_purnimanta_masa": "Ashwin",
+      "expected_udaya_paksha": "Shukla",
+      "expected_udaya_tithi": "Navami",
+      "tithi_end_local_24": "12:50",
+      "tithi_end_tolerance_minutes": 3
+    },
+    {
+      "id": "DRIK_2026_DIWALI_LAKSHMI_PUJA",
+      "date": "2026-11-08",
+      "festival_id": "diwali-lakshmi-puja",
+      "expected_amanta_masa": "Ashwin",
+      "expected_purnimanta_masa": "Kartika",
+      "expected_udaya_paksha": "Krishna",
+      "expected_udaya_tithi": "Chaturdashi",
+      "tithi_end_local_24": "11:27",
+      "tithi_end_tolerance_minutes": 3
+    }
+  ]
+}

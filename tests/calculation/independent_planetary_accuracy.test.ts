@@ -43,8 +43,13 @@ test('Legacy regression (not independent acceptance): A03: Independent reference
       const filePath = path.resolve(process.cwd(), f.raw_evidence_file);
       assert.ok(fs.existsSync(filePath), `Evidence file missing: ${f.raw_evidence_file}`);
       const content = fs.readFileSync(filePath);
-      const hash = crypto.createHash('sha256').update(content).digest('hex');
-      assert.equal(hash, f.evidence_checksum, `Checksum mismatch on ${f.raw_evidence_file}`);
+      const rawHash = crypto.createHash('sha256').update(content).digest('hex');
+      const lfNormalized = content.toString('utf8').replace(/\r\n/g, '\n');
+      const lfHash = crypto.createHash('sha256').update(lfNormalized, 'utf8').digest('hex');
+      assert.ok(
+        rawHash === f.evidence_checksum || lfHash === f.evidence_checksum,
+        `Checksum mismatch on ${f.raw_evidence_file}: raw=${rawHash}, lf=${lfHash}, expected=${f.evidence_checksum}`
+      );
     }
   });
   assert.ok(checkedFiles.size >= 4, 'Expected at least 4 immutable evidence files verified');

@@ -43,18 +43,18 @@ test('Legacy regression (not independent acceptance): A05: Timescale separation 
 });
 
 test('Legacy regression (not independent acceptance): A05: Delta-T values across historical and future epochs', () => {
-  // Model implemented in engine:
-  // 1900: 60.0 + 32.0 * (-1)^2 = 92.0s
+  // Unified USNO / IERS Bulletin A + Espenak-Meeus (NASA TP-2006-214141) model:
+  // 1900.0: -2.79s
   const dt1900 = calculateDeltaT(1900);
-  assert.equal(dt1900, 92.0);
+  assert.ok(dt1900 >= -3.5 && dt1900 <= -2.0, `dt1900 ${dt1900}s outside Espenak-Meeus range`);
 
-  // 2000: 64.69s
+  // 2000.0: 63.83s (observed IERS)
   const dt2000 = calculateDeltaT(2000);
-  assert.ok(dt2000 >= 64.0 && dt2000 <= 65.0);
+  assert.ok(dt2000 >= 63.5 && dt2000 <= 65.0, `dt2000 ${dt2000}s outside IERS range`);
 
-  // 2026: ~75.07s
+  // 2026.0: ~69.18s (observed IERS Bulletin A)
   const dt2026 = calculateDeltaT(2026);
-  assert.ok(dt2026 >= 74.0 && dt2026 <= 76.0);
+  assert.ok(dt2026 >= 68.5 && dt2026 <= 72.0, `dt2026 ${dt2026}s outside IERS range`);
 });
 
 test('Legacy regression (not independent acceptance): A05: IANA timezone resolution for North America (New York, Toronto, Vancouver)', () => {

@@ -12,11 +12,15 @@ An enterprise-grade, high-performance Vedic MymomentOclock and Festival Prosperi
 
 ---
 
-## Current Phase 1 release status: NO-GO
+## Current Release & Astronomical Validation Status (Updated 2026-11-27)
 
-The working surface is an analytical chart preview, unverified festival content and a separate native normalization API with actual ephemeris-mode disclosure. Personal prediction scores, Dasha/BTR, graph profiles, checkout, entitlements and private AI are unavailable. No real payment provider is activated.
-
-See [the final architecture](docs/remediation/PHASE1_FINAL_ARCHITECTURE.md) and [release gates](docs/remediation/PHASE1_FINAL_RELEASE_GATE.md). The descriptions below are historical design goals, not evidence that those capabilities are implemented or validated.
+- **Core Timing & Panchang Ephemeris (`src/engine/planetaryEphemeris.ts` · Pure MIT TypeScript)**: **VALIDATED IN CI (`26/26` JPL DE421 / Skyfield golden cases + `540`-case strict IANA corpus + `732`-day independent Swiss Ephemeris audit)**.
+  - **Sunrise / Sunset / Day Kaalas**: `0.06 min` mean / `0.19 min` max error (`<= 60s` CI gate across global cities, DST transitions, and `+5:45` fractional zones).
+  - **Moon, Limb End-Times & Amrit Kaal**: 60-term Meeus Ch. 47 Moon matches JPL DE421 within `<= 0.01°` (`36"`); Tithi/Nakshatra/Yoga/Karana end-times max error `0.84 min`; Amrit Kaal max error `0.46 min`.
+  - **Polar Horizon & Ascendant Safety**: Arctic/Antarctic 3D eastern-horizon Ascendant verified against Skyfield (`TROMSO_POLAR_NIGHT` `336.1067°`); synthetic horizon solar Kaalas are explicitly suppressed in Polar Day / Polar Night.
+  - **Cited Rule Matrix & 20-Date 2026 Drik Cross-Check**: Documented in [`docs/CORE_P0_02_RULE_MATRIX_AND_DRIK_CROSSCHECK.md`](docs/CORE_P0_02_RULE_MATRIX_AND_DRIK_CROSSCHECK.md).
+- **Authoritative Public Personalized Timing Gate (`POST /api/v1/timing/daily`)**: **FAIL-CLOSED (`NO-GO` for unapproved public unlock; `release_authorized: false`)** until formal Jyotishi rule-pack sign-off (`CORE_P0_02_RULE_SIGN_OFF`) and Swiss Ephemeris commercial licensing decision (if deploying the optional Go CFFI service; the Node/React timing engine is 100% MIT-clean).
+- **Disabled Non-Timing Subsystems**: BTR/Dasha certification, Neo4j graph hydration, customer profile storage, live payment checkout, and server AI reading remain safely disabled (`HTTP 503`) pending external provider credentials. See [architecture](docs/remediation/PHASE1_FINAL_ARCHITECTURE.md) and [release gates](docs/remediation/PHASE1_FINAL_RELEASE_GATE.md).
 
 ## Historical design scope
 

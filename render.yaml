@@ -1,0 +1,19 @@
+# Render Blueprint for 1-Click Live Full-Stack Hosting (`Dockerfile.web`)
+# Deploys the Node 22 Express + Vite SPA service with fail-closed production boundaries (`release_authorized: false`).
+services:
+  - type: web
+    name: mymomentoclock-web
+    runtime: docker
+    dockerfilePath: ./Dockerfile.web
+    plan: starter
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3000"
+      - key: PAYMENT_MODE
+        value: disabled
+      - key: NATIVE_ENGINE_URL
+        value: ""

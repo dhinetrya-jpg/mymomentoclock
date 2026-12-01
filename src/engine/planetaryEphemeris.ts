@@ -186,7 +186,15 @@ export function calculateExactAscendant(
 
   const y = Math.cos(ramcRad);
   const x = -(Math.sin(epsRad) * Math.tan(latRad) + Math.cos(epsRad) * Math.sin(ramcRad));
-  const tropicalAsc = norm360(Math.atan2(y, x) * RAD2DEG);
+  if (Math.hypot(y, x) < 1e-12) {
+    throw new CalculationInputError('ASCENDANT_UNDEFINED_HORIZON_SINGULARITY', 'Ecliptic coincides with local horizon at this instant.');
+  }
+  let tropicalAsc = norm360(Math.atan2(y, x) * RAD2DEG);
+  const ascRad = tropicalAsc * DEG2RAD;
+  const eastDot = -Math.cos(ascRad) * Math.sin(ramcRad) + Math.sin(ascRad) * Math.cos(epsRad) * Math.cos(ramcRad);
+  if (eastDot < 0) {
+    tropicalAsc = norm360(tropicalAsc + 180.0);
+  }
 
   return norm360(tropicalAsc - ayanamsaVal);
 }

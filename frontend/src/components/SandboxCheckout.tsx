@@ -16,7 +16,7 @@ export const SandboxCheckout:React.FC<{productId:string}>=({productId})=>{
   await new Promise(resolve=>setTimeout(resolve,5000));
  }update('TIMED_OUT');};
  const open=async()=>{try{
-  update('ORDER_PENDING');const shouldMintFresh=!order||['FAILED','CANCELLED','EXPIRED'].includes(order.status)||stage==='FAILED'||stage==='CANCELLED';if(shouldMintFresh&&order){key.current=crypto.randomUUID();setOrder(null);}const o=shouldMintFresh?await paymentClient.createOrder(productId,key.current):order;if(!alive.current)return;setOrder(o);
+  update('ORDER_PENDING');const shouldMintFresh=!order||['FAILED','CANCELLED','EXPIRED'].includes(order.status)||stage==='FAILED';if(shouldMintFresh&&order){key.current=crypto.randomUUID();setOrder(null);}const o=shouldMintFresh?await paymentClient.createOrder(productId,key.current):order;if(!alive.current)return;setOrder(o);
   const grants=await paymentClient.entitlements();if(grants.entitlements.some(g=>g.source_order===o.order_id)){update('ALREADY_PURCHASED');return;}
   if(o.status==='COMPLETED'){await verify(o);return;}
   if(!o.checkout||o.checkout.mode!=='sandbox'||!o.checkout.key_id.startsWith('rzp_test_')){update('UNAVAILABLE');return;}

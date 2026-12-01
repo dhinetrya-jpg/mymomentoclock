@@ -1,16 +1,20 @@
-name: CI - Lint & Build
+name: CI - Lint, Ephemeris Corpus & E2E Browser
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, astra ]
   pull_request:
-    branches: [ main, master, integration ]
+    branches: [ main, master, astra, integration ]
   workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
-    name: Build & Lint Check
+    name: Build, Corpus & Browser E2E Verification
 
     steps:
       - name: Checkout repository
@@ -34,7 +38,7 @@ jobs:
       - name: F01 contract tests without native-library fallback
         run: cd backend && CGO_ENABLED=0 go test ./internal/uncertainty ./internal/f01reference -count=1
 
-      - name: TypeScript Lint & Typecheck
+      - name: TypeScript Lint & Typecheck (Root + Server)
         run: npm run lint
 
       - name: Build production bundle
@@ -47,8 +51,8 @@ jobs:
           npm --prefix frontend run lint
           npm --prefix frontend run build
 
-      - name: Calculation integrity & astronomical accuracy regression tests
-        run: node --import ./tests/calculation/register-assets.mjs --import tsx --test tests/calculation/integrity.test.tsx tests/calculation/astronomical_accuracy.test.ts tests/calculation/independent_planetary_accuracy.test.ts tests/calculation/temporal_reference_accuracy.test.ts tests/calculation/panchang_accuracy.test.ts tests/calculation/analytical_safety.test.ts tests/calculation/native_reference_diagnostics.test.ts
+      - name: Calculation integrity, 540-case Muhurta/IANA corpus & Natal golden corpus
+        run: node --import ./tests/calculation/register-assets.mjs --import tsx --test tests/calculation/integrity.test.tsx tests/calculation/golden_ephemeris_reference.test.ts tests/calculation/muhurta_500_corpus.test.ts tests/calculation/strict_inputs.test.ts tests/calculation/astronomical_accuracy.test.ts tests/calculation/independent_planetary_accuracy.test.ts tests/calculation/temporal_reference_accuracy.test.ts tests/calculation/panchang_accuracy.test.ts tests/calculation/analytical_safety.test.ts tests/calculation/native_reference_diagnostics.test.ts
 
       - name: Pages publishing branch boundary
         run: python3 tests/release/pages_guard_test.py
@@ -64,15 +68,21 @@ jobs:
           python3 scripts/core-option-a-timezones.py verify
           python3 scripts/core-option-a-events.py verify
           python3 scripts/core-option-a-tests.py
+
       - name: Phase 1 security and privacy regression
         run: node --import tsx --test tests/phase1/security.test.ts
+
       - name: Payment boundary and checkout contract tests
         run: node --import tsx --test tests/payment/boundary.test.ts tests/payment/pay02.test.tsx tests/payment/pay03.test.tsx
-      - name: Personalized timing API and UI contracts
+
+      - name: Personalized timing API, mirror parity, and F01 contracts
         run: node --import tsx --test tests/timing/contracts.test.tsx tests/f01/contracts.test.tsx
+
       - name: Desktop and mobile production browser regression
         run: |
           NODE_ENV=production PORT=3101 node --import tsx server.ts > /tmp/phase1-browser-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:3101/health; then break; fi
             sleep 1

@@ -446,15 +446,23 @@ export const AuspiciousChronoDial: React.FC<AuspiciousChronoDialProps> = ({
               <div>
                 <span className="text-rose-400 block">🔴 Rahu Kaal</span>
                 <span className="text-rose-200 font-semibold">
-                  {dayData.fixedKaalas.rahuKaal.start12Hr} – {dayData.fixedKaalas.rahuKaal.end12Hr}
+                  {dayData.solarMetrics.isPolar
+                    ? 'Suppressed (Polar — No Sunrise/Sunset)'
+                    : `${dayData.fixedKaalas.rahuKaal.start12Hr} – ${dayData.fixedKaalas.rahuKaal.end12Hr}`}
                 </span>
               </div>
               <div>
                 <span className="text-rose-400 block">
-                  {isAbhijitValid ? '🌟 Abhijit' : '⚠️ Abhijit (Wed)'}
+                  {dayData.solarMetrics.isPolar
+                    ? '❄️ Abhijit (Polar)'
+                    : isAbhijitValid
+                    ? '🌟 Abhijit'
+                    : '⚠️ Abhijit (Wed)'}
                 </span>
-                <span className={isAbhijitValid ? 'text-emerald-300 font-semibold' : 'text-amber-300 font-semibold'}>
-                  {isAbhijitValid
+                <span className={isAbhijitValid && !dayData.solarMetrics.isPolar ? 'text-emerald-300 font-semibold' : 'text-amber-300 font-semibold'}>
+                  {dayData.solarMetrics.isPolar
+                    ? 'Suppressed (No Horizon Crossing)'
+                    : isAbhijitValid
                     ? `${dayData.fixedKaalas.abhijitMuhurta.start12Hr} – ${dayData.fixedKaalas.abhijitMuhurta.end12Hr}`
                     : 'Cancelled (Rahu Overlap)'}
                 </span>
@@ -508,6 +516,15 @@ export const AuspiciousChronoDial: React.FC<AuspiciousChronoDialProps> = ({
         {/* Tab 2: 16 Day & Night Choghadiyas (Clickable -> Do's & Don'ts) */}
         {activeTab === 'CHOGHADIYA' && (
           <div className="mt-4 space-y-3 text-xs animate-fade-in">
+            {dayData.solarMetrics.isPolar ? (
+              <div className="rounded-xl border border-amber-600/60 bg-amber-950/30 p-4 text-amber-100 space-y-1">
+                <strong className="text-amber-300 block">❄️ Polar Horizon Suppression Active:</strong>
+                <p className="leading-relaxed">
+                  Choghadiya divides physical daytime (Sunrise → Sunset) and nighttime (Sunset → Next Sunrise) into 8 octants. Because no physical horizon crossing occurs at this polar latitude on {dayData.date}, horizon Choghadiyas are astronomically undefined and suppressed rather than fabricated from synthetic clock splits.
+                </p>
+              </div>
+            ) : (
+            <>
             <p className="text-[11px] text-amber-300/90">
               Click any Choghadiya span below to open its Shastric Do&apos;s, Don&apos;ts &amp; Emergency Mitigation:
             </p>
@@ -552,12 +569,23 @@ export const AuspiciousChronoDial: React.FC<AuspiciousChronoDialProps> = ({
                 </div>
               </div>
             </div>
+            </>
+            )}
           </div>
         )}
 
         {/* Tab 3: 24 Planetary Horas (Clickable -> Do's & Don'ts) */}
         {activeTab === 'HORAS' && (
           <div className="mt-4 rounded-xl border border-rose-950 p-4 bg-[#18040a] text-xs space-y-3 animate-fade-in">
+            {dayData.solarMetrics.isPolar ? (
+              <div className="rounded-xl border border-amber-600/60 bg-amber-950/30 p-3.5 text-amber-100 space-y-1">
+                <strong className="text-amber-300 block">❄️ Polar Horizon Suppression Active:</strong>
+                <p className="leading-relaxed">
+                  Traditional Chaldean Planetary Horas partition Sunrise → Sunset into 12 diurnal hours and Sunset → Next Sunrise into 12 nocturnal hours. Because no physical sunrise/sunset occurs on {dayData.date}, unequal horizon Horas are suppressed rather than fabricated.
+                </p>
+              </div>
+            ) : (
+            <>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <h4 className="font-semibold text-amber-300">🪐 24 Chaldean Planetary Horas (Sunrise to Next Sunrise)</h4>
               <span className="text-[11px] text-amber-400">Click any Hora for tactical Do&apos;s &amp; Don&apos;ts</span>
@@ -586,6 +614,8 @@ export const AuspiciousChronoDial: React.FC<AuspiciousChronoDialProps> = ({
                 </button>
               ))}
             </div>
+            </>
+            )}
           </div>
         )}
 

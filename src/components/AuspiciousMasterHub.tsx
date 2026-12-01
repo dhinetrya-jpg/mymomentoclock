@@ -388,12 +388,13 @@ export const AuspiciousMasterHub: React.FC<AuspiciousMasterHubProps> = ({
     return RemedialLifestyleEngine.getFootwearComparativeAnalysis();
   }, []);
 
-  // All 8 Daily Kaala Cards Metadata
+  // All Daily Kaala Cards Metadata (on Polar Days/Nights, suppress the 8 horizon-dependent solar Kaalas so only genuine Lunar Nakshatra spans render)
   const allKaalaCards = useMemo(() => {
     const fk = dayData.fixedKaalas;
-    return [
+    const cards = [
       {
         key: 'Abhijit Muhurta',
+        isHorizonSolar: true,
         icon: isAbhijitValid ? '✨' : '⚠️',
         title: 'Abhijit Muhurta',
         badge: isAbhijitValid ? 'Auspicious' : 'Cancelled (Wed)',
@@ -405,6 +406,7 @@ export const AuspiciousMasterHub: React.FC<AuspiciousMasterHubProps> = ({
       },
       {
         key: 'Brahma Muhurta',
+        isHorizonSolar: true,
         icon: '🧘',
         title: 'Brahma Muhurta',
         badge: 'Spiritual',
@@ -414,6 +416,7 @@ export const AuspiciousMasterHub: React.FC<AuspiciousMasterHubProps> = ({
       },
       {
         key: 'Vijaya Muhurta',
+        isHorizonSolar: true,
         icon: '🏆',
         title: 'Vijaya Muhurta',
         badge: 'Victory',
@@ -423,6 +426,7 @@ export const AuspiciousMasterHub: React.FC<AuspiciousMasterHubProps> = ({
       },
       {
         key: 'Rahu Kaalam',
+        isHorizonSolar: true,
         icon: '🔴',
         title: 'Rahu Kaalam',
         badge: 'Inauspicious',
@@ -432,6 +436,7 @@ export const AuspiciousMasterHub: React.FC<AuspiciousMasterHubProps> = ({
       },
       {
         key: 'Amrit Kaal',
+        isHorizonSolar: false,
         icon: '🍯',
         title: 'Lunar Amrit Kaal',
         badge: 'Nectar Span',
@@ -441,6 +446,7 @@ export const AuspiciousMasterHub: React.FC<AuspiciousMasterHubProps> = ({
       },
       {
         key: 'Godhuli Kaal',
+        isHorizonSolar: true,
         icon: '🌇',
         title: 'Godhuli Bela',
         badge: 'Sandhya',
@@ -450,6 +456,7 @@ export const AuspiciousMasterHub: React.FC<AuspiciousMasterHubProps> = ({
       },
       {
         key: 'Gulika Kaal',
+        isHorizonSolar: true,
         icon: '🪙',
         title: 'Gulika Kaalam',
         badge: 'Compounding',
@@ -459,6 +466,7 @@ export const AuspiciousMasterHub: React.FC<AuspiciousMasterHubProps> = ({
       },
       {
         key: 'Yamaghanta',
+        isHorizonSolar: true,
         icon: '⚡',
         title: 'Yamaghantam',
         badge: 'Inauspicious',
@@ -468,6 +476,7 @@ export const AuspiciousMasterHub: React.FC<AuspiciousMasterHubProps> = ({
       },
       {
         key: 'Varjyam',
+        isHorizonSolar: false,
         icon: '⛔',
         title: 'Varjyam (Tyajya)',
         badge: 'Vishaghati',
@@ -477,6 +486,7 @@ export const AuspiciousMasterHub: React.FC<AuspiciousMasterHubProps> = ({
       },
       {
         key: 'Pradosh Kaal',
+        isHorizonSolar: true,
         icon: '🪔',
         title: 'Pradosh Kaal',
         badge: '6-Ghati Dusk',
@@ -485,6 +495,7 @@ export const AuspiciousMasterHub: React.FC<AuspiciousMasterHubProps> = ({
         tone: 'blue'
       }
     ] as const;
+    return dayData.solarMetrics.isPolar ? cards.filter((c) => !c.isHorizonSolar) : cards;
   }, [dayData, isAbhijitValid]);
 
   // Screen 2: Month Grid (personalized with NatalProfile)
@@ -535,10 +546,14 @@ export const AuspiciousMasterHub: React.FC<AuspiciousMasterHubProps> = ({
         nakshatra: dAnalysis.panchanga.nakshatra.name,
         score: score.auspiciousnessScore,
         tier: score.tier,
-        abhijit: abhijitValid
+        abhijit: dAnalysis.solarMetrics.isPolar
+          ? 'Undefined (Polar)'
+          : abhijitValid
           ? `${dAnalysis.fixedKaalas.abhijitMuhurta.start12Hr} – ${dAnalysis.fixedKaalas.abhijitMuhurta.end12Hr}`
           : 'Cancelled (Wed)',
-        rahuKaal: `${dAnalysis.fixedKaalas.rahuKaal.start12Hr} – ${dAnalysis.fixedKaalas.rahuKaal.end12Hr}`
+        rahuKaal: dAnalysis.solarMetrics.isPolar
+          ? 'Undefined (Polar)'
+          : `${dAnalysis.fixedKaalas.rahuKaal.start12Hr} – ${dAnalysis.fixedKaalas.rahuKaal.end12Hr}`
       };
     });
   }, [horizon, dayData.date, locCoords, lunarMonthSystem, elevationMeters, natalProfile, chandraBalaConvention]);
@@ -787,6 +802,20 @@ export const AuspiciousMasterHub: React.FC<AuspiciousMasterHubProps> = ({
           Zone: <strong className="text-amber-200">{locCoords.timezone || `UTC${locCoords.timezoneOffset}`}</strong> · Dip: {elevationMeters}m
         </span>
       </div>
+
+      {/* Polar Horizon Suppression Banner (`dayData.solarMetrics.isPolar`) */}
+      {dayData.solarMetrics.isPolar && dayData.solarMetrics.polarNotice && (
+        <div
+          role="status"
+          aria-label="Polar latitude solar horizon notice"
+          className="rounded-xl border border-rose-500/70 bg-rose-950/45 px-4 py-3 text-xs text-rose-100 space-y-1"
+        >
+          <p className="leading-relaxed">
+            <strong className="text-amber-300">❄️ Polar Horizon Suppression Active:</strong>{' '}
+            {dayData.solarMetrics.polarNotice}
+          </p>
+        </div>
+      )}
 
       {/* Timezone / DST / Input Normalization Notes Banner (`dayData.inputNotes`) */}
       {dayData.inputNotes.length > 0 && (
@@ -1230,7 +1259,13 @@ export const AuspiciousMasterHub: React.FC<AuspiciousMasterHubProps> = ({
               </span>
             </div>
 
-            {/* 8 Interactive Window Cards */}
+            {dayData.solarMetrics.isPolar && (
+              <div className="rounded-xl border border-amber-600/50 bg-amber-950/25 px-4 py-2.5 text-xs text-amber-100">
+                <strong>Horizon-Dependent Solar Kaalas Suppressed:</strong> Rahu Kaal, Yamaghanta, Gulika, Abhijit, Brahma, Godhuli, Vijaya, and Pradosh require a physical sunrise and sunset and are omitted below rather than fabricated from synthetic clock octants. Only root-solved Lunar Nakshatra spans are shown.
+              </div>
+            )}
+
+            {/* Interactive Window Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
               {allKaalaCards.map((card) => {
                 const isSelected = selectedWindowName.toLowerCase().includes(card.key.toLowerCase().slice(0, 5));

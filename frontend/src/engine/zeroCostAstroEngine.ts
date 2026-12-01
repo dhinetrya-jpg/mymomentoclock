@@ -177,6 +177,9 @@ export interface DayAnalysisResult {
     nightLengthMinutes: number;
     isPolar: boolean;
     polarCondition?: 'POLAR_DAY' | 'POLAR_NIGHT';
+    horizonKaalasSuppressed?: boolean;
+    polarConvention?: 'NONE' | 'SOLAR_NOON_CSV_12H_SYNTHETIC_SUPPRESSED';
+    polarNotice?: string;
     elevationMeters: number;
   };
   sunriseLocal?: string;
@@ -756,12 +759,14 @@ export class HighPrecisionAstroEngine {
     const clampedLat = Math.max(-89.9999, Math.min(89.9999, latitude));
     const latRad = clampedLat * this.DEG2RAD;
 
-    const tropAsc = norm360(
-      Math.atan2(
-        Math.cos(ramcRad),
-        -(Math.sin(epsRad) * Math.tan(latRad) + Math.cos(epsRad) * Math.sin(ramcRad))
-      ) * this.RAD2DEG
-    );
+    const yAsc = Math.cos(ramcRad);
+    const xAsc = -(Math.sin(epsRad) * Math.tan(latRad) + Math.cos(epsRad) * Math.sin(ramcRad));
+    let tropAsc = norm360(Math.atan2(yAsc, xAsc) * this.RAD2DEG);
+    const ascRad = tropAsc * this.DEG2RAD;
+    const eastDot = -Math.cos(ascRad) * Math.sin(ramcRad) + Math.sin(ascRad) * Math.cos(epsRad) * Math.cos(ramcRad);
+    if (eastDot < 0) {
+      tropAsc = norm360(tropAsc + 180.0);
+    }
 
     const tropMc = norm360(
       Math.atan2(Math.sin(ramcRad), Math.cos(ramcRad) * Math.cos(epsRad)) * this.RAD2DEG
@@ -1239,6 +1244,26 @@ export class HighPrecisionAstroEngine {
       };
     };
 
+    const makeHorizonWindow = (
+      name: string,
+      startMs: number,
+      endMs: number,
+      nature: 'Auspicious' | 'Inauspicious' | 'Neutral',
+      scoreImpact: number
+    ): KaalaWindow => {
+      const base = makeWindow(name, startMs, endMs, nature, isPolar ? 0 : scoreImpact);
+      if (!isPolar) return base;
+      return {
+        ...base,
+        nature: 'Neutral',
+        scoreImpact: 0,
+        startLocal: 'POLAR_UNDEFINED',
+        endLocal: 'POLAR_UNDEFINED',
+        start12Hr: 'Undefined (Polar)',
+        end12Hr: 'No Horizon Crossing'
+      };
+    };
+
     const rahuSegments = [8, 2, 7, 5, 6, 4, 3];
     const gulikaSegments = [7, 6, 5, 4, 3, 2, 1];
     const yamaSegments = [5, 4, 3, 2, 1, 7, 6];
@@ -1247,15 +1272,15 @@ export class HighPrecisionAstroEngine {
     const gSeg = gulikaSegments[localDayOfWeek] || 7;
     const ySeg = yamaSegments[localDayOfWeek] || 5;
 
-    const rahuKaal = makeWindow('Rahu Kaal', tRiseMs + (rSeg - 1) * partMs, tRiseMs + rSeg * partMs, 'Inauspicious', -30);
-    const gulikaKaal = makeWindow('Gulika Kaal', tRiseMs + (gSeg - 1) * partMs, tRiseMs + gSeg * partMs, 'Neutral', -10);
-    const yamaghanta = makeWindow('Yamaghanta', tRiseMs + (ySeg - 1) * partMs, tRiseMs + ySeg * partMs, 'Inauspicious', -20);
+    const rahuKaal = makeHorizonWindow('Rahu Kaal', tRiseMs + (rSeg - 1) * partMs, tRiseMs + rSeg * partMs, 'Inauspicious', -30);
+    const gulikaKaal = makeHorizonWindow('Gulika Kaal', tRiseMs + (gSeg - 1) * partMs, tRiseMs + gSeg * partMs, 'Neutral', -10);
+    const yamaghanta = makeHorizonWindow('Yamaghanta', tRiseMs + (ySeg - 1) * partMs, tRiseMs + ySeg * partMs, 'Inauspicious', -20);
 
     const mSpanMs = dayLengthMs / 15.0;
     const tNoonMs = solarNoonDate.getTime();
-    const isAbhijitValid = localDayOfWeek !== 3;
+    const isAbhijitValid = !isPolar && localDayOfWeek !== 3;
     const abhijit = {
-      ...makeWindow(
+      ...makeHorizonWindow(
         'Abhijit Muhurta',
         tNoonMs - mSpanMs / 2.0,
         tNoonMs + mSpanMs / 2.0,
@@ -1265,10 +1290,10 @@ export class HighPrecisionAstroEngine {
       isValidOnThisDay: isAbhijitValid
     };
 
-    const brahma = makeWindow('Brahma Muhurta', tRiseMs - 96 * 60000, tRiseMs - 48 * 60000, 'Auspicious', 20);
-    const godhuli = makeWindow('Godhuli Kaal', tSetMs - 12 * 60000, tSetMs + 12 * 60000, 'Auspicious', 15);
-    const vijaya = makeWindow('Vijaya Muhurta', tRiseMs + 10 * mSpanMs, tRiseMs + 11 * mSpanMs, 'Auspicious', 20);
-    const pradoshKaal = makeWindow('Pradosh Kaal', tSetMs, tSetMs + 144 * 60000, 'Auspicious', 16);
+    const brahma = makeHorizonWindow('Brahma Muhurta', tRiseMs - 96 * 60000, tRiseMs - 48 * 60000, 'Auspicious', 20);
+    const godhuli = makeHorizonWindow('Godhuli Kaal', tSetMs - 12 * 60000, tSetMs + 12 * 60000, 'Auspicious', 15);
+    const vijaya = makeHorizonWindow('Vijaya Muhurta', tRiseMs + 10 * mSpanMs, tRiseMs + 11 * mSpanMs, 'Auspicious', 20);
+    const pradoshKaal = makeHorizonWindow('Pradosh Kaal', tSetMs, tSetMs + 144 * 60000, 'Auspicious', 16);
 
     // 7. Exact Root-Solved Amrit Kalam & Varjyam (4 Ghatis = 4/60 of actual Nakshatra span)
     const resolveNakshatraGhatiWindow = (ghatiTable: number[], label: string, nature: 'Auspicious' | 'Inauspicious', impact: number): KaalaWindow => {
@@ -1466,6 +1491,13 @@ export class HighPrecisionAstroEngine {
     const sunriseStr = formatLocal(tRiseMs);
     const sunsetStr = formatLocal(tSetMs);
     const noonStr = formatLocal(tNoonMs);
+    const polarDisplayLabel =
+      polarCondition === 'POLAR_DAY'
+        ? 'No Sunset (24h Midnight Sun)'
+        : 'No Sunrise (24h Polar Night)';
+    const polarNotice = isPolar
+      ? `${polarCondition === 'POLAR_DAY' ? 'Midnight Sun (24h Polar Day)' : 'Polar Night (Sun Below Horizon 24h)'}: physical −50′ horizon sunrise/sunset does not occur at ${safeLoc.cityName} on ${trimmedDate}. All 8 horizon-dependent solar Kaala windows (Rahu Kaal, Yamaghanta, Gulika, Abhijit, Brahma, Godhuli, Vijaya, Pradosh) are suppressed rather than fabricated; Lunar Panchanga & Moon Nakshatra spans (Amrit Kaal, Varjyam, Vishti, Panchak) remain astronomically exact.`
+      : undefined;
 
     return {
       date: trimmedDate,
@@ -1476,16 +1508,19 @@ export class HighPrecisionAstroEngine {
         sunrise: sunriseStr,
         sunset: sunsetStr,
         solarNoon: noonStr,
-        sunrise12Hr: this.format24To12Hr(sunriseStr),
-        sunset12Hr: this.format24To12Hr(sunsetStr),
+        sunrise12Hr: isPolar ? polarDisplayLabel : this.format24To12Hr(sunriseStr),
+        sunset12Hr: isPolar ? polarDisplayLabel : this.format24To12Hr(sunsetStr),
         solarNoon12Hr: this.format24To12Hr(noonStr),
         sunriseMs: tRiseMs,
         sunsetMs: tSetMs,
         nextSunriseMs: tNextRiseMs,
-        dayLengthMinutes: Math.round(dayLengthMs / 60000),
-        nightLengthMinutes: Math.round(nightLengthMs / 60000),
+        dayLengthMinutes: isPolar ? (polarCondition === 'POLAR_DAY' ? 1440 : 0) : Math.round(dayLengthMs / 60000),
+        nightLengthMinutes: isPolar ? (polarCondition === 'POLAR_DAY' ? 0 : 1440) : Math.round(nightLengthMs / 60000),
         isPolar,
         polarCondition,
+        horizonKaalasSuppressed: isPolar,
+        polarConvention: isPolar ? 'SOLAR_NOON_CSV_12H_SYNTHETIC_SUPPRESSED' : 'NONE',
+        ...(polarNotice ? { polarNotice } : {}),
         elevationMeters
       },
       sunriseLocal: sunriseStr,

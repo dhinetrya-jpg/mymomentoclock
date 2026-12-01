@@ -46,12 +46,16 @@ export const MuhuratCalculationExplainer: React.FC<MuhuratCalculationExplainerPr
       formula: 'Kaala Octant = (Sunset - Sunrise) / 8 ≈ ' + Math.round(dayData.solarMetrics.dayLengthMinutes / 8) + ' minutes each',
       explanation: 'Daylight (D) is partitioned into 8 temporal octants for Rahu Kaal, Yamaghanta, and Gulika. Abhijit Muhurta spans the 8th diurnal Muhurta (D/15) centered on True Solar Noon (cancelled on Wednesdays due to midday Rahu overlap), while Amrit Kaal follows the classical 27-Nakshatra Amritadi Ghati table.',
       liveData: [
-        { label: 'Rahu Kaal (-30 pts)', val: `${dayData.fixedKaalas.rahuKaal.start12Hr} – ${dayData.fixedKaalas.rahuKaal.end12Hr}` },
+        { label: 'Rahu Kaal (-30 pts)', val: dayData.solarMetrics.isPolar ? 'Suppressed (Polar — No Sunrise/Sunset)' : `${dayData.fixedKaalas.rahuKaal.start12Hr} – ${dayData.fixedKaalas.rahuKaal.end12Hr}` },
         {
-          label: dayData.fixedKaalas.abhijitMuhurta.isValidOnThisDay ? 'Abhijit Muhurta (+25 pts)' : 'Abhijit (Cancelled Wed)',
-          val: `${dayData.fixedKaalas.abhijitMuhurta.start12Hr} – ${dayData.fixedKaalas.abhijitMuhurta.end12Hr}`
+          label: dayData.solarMetrics.isPolar
+            ? 'Abhijit (Polar Suppressed)'
+            : dayData.fixedKaalas.abhijitMuhurta.isValidOnThisDay
+            ? 'Abhijit Muhurta (+25 pts)'
+            : 'Abhijit (Cancelled Wed)',
+          val: dayData.solarMetrics.isPolar ? 'Suppressed (No Horizon Crossing)' : `${dayData.fixedKaalas.abhijitMuhurta.start12Hr} – ${dayData.fixedKaalas.abhijitMuhurta.end12Hr}`
         },
-        { label: 'Brahma Muhurta (+18 pts)', val: `${dayData.fixedKaalas.brahmaMuhurta.start12Hr} – ${dayData.fixedKaalas.brahmaMuhurta.end12Hr}` },
+        { label: 'Brahma Muhurta (+18 pts)', val: dayData.solarMetrics.isPolar ? 'Suppressed (Polar)' : `${dayData.fixedKaalas.brahmaMuhurta.start12Hr} – ${dayData.fixedKaalas.brahmaMuhurta.end12Hr}` },
         { label: 'Lunar Amrit Kaal (+14 pts)', val: `${dayData.fixedKaalas.amritKaal.start12Hr} – ${dayData.fixedKaalas.amritKaal.end12Hr}` }
       ]
     },
@@ -61,11 +65,13 @@ export const MuhuratCalculationExplainer: React.FC<MuhuratCalculationExplainerPr
       short: 'Choghadiya Spans',
       icon: '☀️',
       formula: 'Day Choghadiya = D / 8 | Night Choghadiya = N / 8 (with Pre-Sunrise Vedic Continuity)',
-      explanation: 'Both daytime (Sunrise→Sunset) and nighttime (Sunset→Next Sunrise, plus Midnight→Sunrise from the preceding Vedic night) are divided into 8 spans: Amrit (+25), Shubh (+20), Labh (+15), Char (+8), and Udveg / Rog / Kaal (-20).',
-      liveData: dayData.choghadiya.dayChoghadiya.slice(0, 4).map((c) => ({
-        label: `${c.name} (${c.vedicLord})`,
-        val: `${c.start12Hr} – ${c.end12Hr}`
-      }))
+      explanation: 'Both daytime (Sunrise→Sunset) and nighttime (Sunset→Next Sunrise, plus Midnight→Sunrise from the preceding Vedic night) are divided into 8 spans: Amrit (+25), Shubh (+20), Labh (+15), Char (+8), and Udveg / Rog / Kaal (-20). In polar day/night, physical horizon Choghadiyas are suppressed.',
+      liveData: dayData.solarMetrics.isPolar
+        ? [{ label: 'Polar Horizon Mode', val: 'Suppressed — No physical sunrise/sunset occurs on this date' }]
+        : dayData.choghadiya.dayChoghadiya.slice(0, 4).map((c) => ({
+            label: `${c.name} (${c.vedicLord})`,
+            val: `${c.start12Hr} – ${c.end12Hr}`
+          }))
     },
     {
       step: 4,
@@ -73,11 +79,13 @@ export const MuhuratCalculationExplainer: React.FC<MuhuratCalculationExplainerPr
       short: '24 Planetary Horas',
       icon: '🪐',
       formula: 'Hora 1 = Vaara Lord at Sunrise → Chaldean speed order (Saturn → Jupiter → Mars → Sun → Venus → Mercury → Moon)',
-      explanation: 'Each Vedic day begins at local sunrise with the Vaara Lord and cycles through 12 diurnal and 12 nocturnal planetary hours. Benefic Jupiter, Venus, Mercury, and Moon Horas (+10) uplift auspicious undertakings; Mars and Saturn Horas (-10) favor technical or audit work.',
-      liveData: dayData.horas.slice(0, 4).map((h) => ({
-        label: `Hora ${h.horaNumber} (${h.rulingPlanet})`,
-        val: `${h.start12Hr} – ${h.end12Hr}`
-      }))
+      explanation: 'Each Vedic day begins at local sunrise with the Vaara Lord and cycles through 12 diurnal and 12 nocturnal planetary hours. Benefic Jupiter, Venus, Mercury, and Moon Horas (+10) uplift auspicious undertakings; Mars and Saturn Horas (-10) favor technical or audit work. Suppressed when no physical sunrise occurs.',
+      liveData: dayData.solarMetrics.isPolar
+        ? [{ label: 'Polar Horizon Mode', val: 'Suppressed — No physical sunrise/sunset occurs on this date' }]
+        : dayData.horas.slice(0, 4).map((h) => ({
+            label: `Hora ${h.horaNumber} (${h.rulingPlanet})`,
+            val: `${h.start12Hr} – ${h.end12Hr}`
+          }))
     },
     {
       step: 5,
